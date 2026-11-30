@@ -415,9 +415,6 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             throw new common_1.BadRequestException('Clinique non précisée.');
         const avecAssurance = !!dto.avecAssurance;
         const type = ['CREDIT', 'CAS_SOCIAL'].includes(dto.type ?? '') ? dto.type : 'COMPTANT';
-        if (!avecAssurance && type !== 'COMPTANT') {
-            throw new common_1.BadRequestException('Sans assurance, une ordonnance externe se règle uniquement au comptant.');
-        }
         const quantites = new Map();
         for (const l of dto.lignes ?? []) {
             const q = Math.floor(Number(l.quantite));
@@ -482,6 +479,23 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
                 });
             }
         }
+        else if (type !== 'COMPTANT' || dto.patientId || dto.nouveauPatient?.nom?.trim()) {
+            if (dto.patientId) {
+                const patient = await this.prisma.patient.findFirst({
+                    where: { id: Number(dto.patientId), cliniqueId },
+                });
+                if (!patient)
+                    throw new common_1.NotFoundException('Patient introuvable.');
+                patientId = patient.id;
+            }
+            else if (dto.nouveauPatient?.nom?.trim() && dto.nouveauPatient?.prenom?.trim()) {
+                const cree = await this.accueilService.creerPatientExpress(cliniqueId, dto.nouveauPatient, utilisateurId);
+                patientId = cree.id;
+            }
+            else {
+                throw new common_1.BadRequestException('Crédit et cas social : choisissez le patient ou créez-le (nom et prénoms).');
+            }
+        }
         const dernier = await this.prisma.ordonnanceExterne.findFirst({
             where: { cliniqueId },
             orderBy: { id: 'desc' },
@@ -494,7 +508,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
                 cliniqueId,
                 numero,
                 patientId,
-                clientNom: avecAssurance ? null : dto.clientNom?.trim().toUpperCase() || null,
+                clientNom: patientId ? null : dto.clientNom?.trim().toUpperCase() || null,
                 prescripteur: dto.prescripteur?.trim() || null,
                 etablissement: dto.etablissement?.trim() || null,
                 dateOrdonnance: dto.dateOrdonnance ? new Date(dto.dateOrdonnance) : new Date(),
@@ -531,6 +545,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
         const reglement = await this.payer(dispensation.id, dto.modePaiement || 'ESPECES', utilisateurId, {
             type,
             motif: dto.motif,
+            sansAssurance: !avecAssurance,
         });
         return { ordonnanceExterne, ...reglement };
     }
@@ -564,7 +579,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
                 id: o.id,
                 numero: o.numero,
                 createdAt: o.createdAt,
-                avecAssurance: !!o.patientId,
+                avecAssurance: p ? !!p.assuranceId : false,
                 patient: o.patient,
                 client: o.patient ? `${o.patient.nom} ${o.patient.prenom}` : o.clientNom || 'Client de passage',
                 prescripteur: o.prescripteur,
@@ -694,7 +709,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
         }
         const cliniqueId = dispensation.consultation?.passage.cliniqueId ?? dispensation.ordonnanceExterne.cliniqueId;
         const total = N(dispensation.montantTotal);
-        const couverture = patientId ? await this.couverturePharmacie(patientId) : null;
+        const couverture = patientId && !options.sansAssurance ? await this.couverturePharmacie(patientId) : null;
         const taux = Math.min(100, Math.max(0, couverture?.formule.tauxPharmacie ?? 0));
         const montantAssurance = Math.round((total * taux) / 100);
         const montantPatient = type === 'CAS_SOCIAL' ? 0 : total - montantAssurance;

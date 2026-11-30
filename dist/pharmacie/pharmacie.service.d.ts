@@ -485,6 +485,7 @@ export declare class PharmacieService {
     payer(dispensationId: number, modePaiement: string, caissierId: number, options?: {
         type?: string;
         motif?: string;
+        sansAssurance?: boolean;
     }): Promise<{
         paiement: {
             montantTotal: number;

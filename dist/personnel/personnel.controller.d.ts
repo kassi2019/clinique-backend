@@ -48,6 +48,7 @@ export declare class PersonnelController {
             telephone: string | null;
             email: string | null;
             dateEmbauche: Date | null;
+            salaireBase: import("@prisma/client/runtime/library").Decimal;
         })[];
         total: number;
         page: number;
@@ -109,6 +110,7 @@ export declare class PersonnelController {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: import("@prisma/client/runtime/library").Decimal;
     }>;
     create(dto: CreatePersonnelDto): Promise<{
         clinique: {
@@ -151,6 +153,7 @@ export declare class PersonnelController {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: import("@prisma/client/runtime/library").Decimal;
     }>;
     update(id: number, dto: UpdatePersonnelDto): Promise<{
         clinique: {
@@ -193,6 +196,7 @@ export declare class PersonnelController {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: import("@prisma/client/runtime/library").Decimal;
     }>;
     remove(id: number): Promise<{
         clinique: {
@@ -235,5 +239,6 @@ export declare class PersonnelController {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: import("@prisma/client/runtime/library").Decimal;
     }>;
 }

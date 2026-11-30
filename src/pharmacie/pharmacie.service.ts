@@ -29,13 +29,14 @@ export interface OrdonnanceExterneDto {
   patientId?: number;
   nouveauPatient?: { nom: string; prenom: string; sexe?: string; telephone?: string };
   assurance?: { assuranceId: number; formuleId: number; numeroAssure?: string };
-  // Sans assurance : nom du client (facultatif, imprimé sur le reçu)
+  // Sans assurance : nom du client (facultatif, imprimé sur le reçu) ;
+  // crédit / cas social sans assurance : patient existant OU création express (sans rattachement)
   clientNom?: string;
   prescripteur?: string;
   etablissement?: string;
   dateOrdonnance?: string; // date de prescription (AAAA-MM-JJ)
   lignes: { medicamentId: number; quantite: number }[];
-  // Règlement : COMPTANT (défaut), CREDIT ou CAS_SOCIAL (ces deux derniers : patient assuré)
+  // Règlement : COMPTANT (défaut), CREDIT ou CAS_SOCIAL (ces deux derniers : patient identifié)
   type?: string;
   modePaiement?: string;
   motif?: string;
@@ -543,11 +544,6 @@ export class PharmacieService {
     if (!cliniqueId) throw new BadRequestException('Clinique non précisée.');
     const avecAssurance = !!dto.avecAssurance;
     const type = ['CREDIT', 'CAS_SOCIAL'].includes(dto.type ?? '') ? (dto.type as string) : 'COMPTANT';
-    if (!avecAssurance && type !== 'COMPTANT') {
-      throw new BadRequestException(
-        'Sans assurance, une ordonnance externe se règle uniquement au comptant.',
-      );
-    }
 
     // Lignes : regroupées par médicament, quantités entières positives
     const quantites = new Map<number, number>();
@@ -618,6 +614,27 @@ export class PharmacieService {
           },
         });
       }
+    } else if (type !== 'COMPTANT' || dto.patientId || dto.nouveauPatient?.nom?.trim()) {
+      // Sans assurance, patient identifié : obligatoire pour crédit / cas social (savoir QUI doit
+      // ou qui est pris en charge), facultatif au comptant
+      if (dto.patientId) {
+        const patient = await this.prisma.patient.findFirst({
+          where: { id: Number(dto.patientId), cliniqueId },
+        });
+        if (!patient) throw new NotFoundException('Patient introuvable.');
+        patientId = patient.id;
+      } else if (dto.nouveauPatient?.nom?.trim() && dto.nouveauPatient?.prenom?.trim()) {
+        const cree = await this.accueilService.creerPatientExpress(
+          cliniqueId,
+          dto.nouveauPatient,
+          utilisateurId,
+        );
+        patientId = cree.id;
+      } else {
+        throw new BadRequestException(
+          'Crédit et cas social : choisissez le patient ou créez-le (nom et prénoms).',
+        );
+      }
     }
 
     // N° EXT-00001 : plus grand numéro de la clinique + 1
@@ -634,7 +651,7 @@ export class PharmacieService {
         cliniqueId,
         numero,
         patientId,
-        clientNom: avecAssurance ? null : dto.clientNom?.trim().toUpperCase() || null,
+        clientNom: patientId ? null : dto.clientNom?.trim().toUpperCase() || null,
         prescripteur: dto.prescripteur?.trim() || null,
         etablissement: dto.etablissement?.trim() || null,
         // Date écrite sur l'ordonnance ; date du jour si elle n'est pas précisée
@@ -675,6 +692,8 @@ export class PharmacieService {
     const reglement = await this.payer(dispensation.id, dto.modePaiement || 'ESPECES', utilisateurId, {
       type,
       motif: dto.motif,
+      // Sans assurance : aucune part assurance, même si le patient a une assurance enregistrée
+      sansAssurance: !avecAssurance,
     });
     return { ordonnanceExterne, ...reglement };
   }
@@ -716,7 +735,9 @@ export class PharmacieService {
         id: o.id,
         numero: o.numero,
         createdAt: o.createdAt,
-        avecAssurance: !!o.patientId,
+        // Avec assurance = une part a été facturée à une assurance (un patient peut être
+        // identifié sans assurance : crédit / cas social)
+        avecAssurance: p ? !!p.assuranceId : false,
         patient: o.patient,
         client: o.patient ? `${o.patient.nom} ${o.patient.prenom}` : o.clientNom || 'Client de passage',
         prescripteur: o.prescripteur,
@@ -844,7 +865,7 @@ export class PharmacieService {
     dispensationId: number,
     modePaiement: string,
     caissierId: number,
-    options: { type?: string; motif?: string } = {},
+    options: { type?: string; motif?: string; sansAssurance?: boolean } = {},
   ) {
     const dispensation = await this.prisma.dispensation.findUnique({
       where: { id: dispensationId },
@@ -872,7 +893,8 @@ export class PharmacieService {
       dispensation.consultation?.passage.cliniqueId ?? dispensation.ordonnanceExterne!.cliniqueId;
 
     const total = N(dispensation.montantTotal);
-    const couverture = patientId ? await this.couverturePharmacie(patientId) : null;
+    const couverture =
+      patientId && !options.sansAssurance ? await this.couverturePharmacie(patientId) : null;
     const taux = Math.min(100, Math.max(0, couverture?.formule.tauxPharmacie ?? 0));
     const montantAssurance = Math.round((total * taux) / 100);
     // Cas social : la clinique prend en charge ce que l'assurance ne couvre pas

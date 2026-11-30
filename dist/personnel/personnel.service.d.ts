@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePersonnelDto } from './dto/create-personnel.dto';
 import { UpdatePersonnelDto } from './dto/update-personnel.dto';
@@ -52,6 +53,7 @@ export declare class PersonnelService {
             telephone: string | null;
             email: string | null;
             dateEmbauche: Date | null;
+            salaireBase: Prisma.Decimal;
         })[];
         total: number;
         page: number;
@@ -99,6 +101,7 @@ export declare class PersonnelService {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: Prisma.Decimal;
     }>;
     create(dto: CreatePersonnelDto): Promise<{
         clinique: {
@@ -141,6 +144,7 @@ export declare class PersonnelService {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: Prisma.Decimal;
     }>;
     private genererMatricule;
     update(id: number, dto: UpdatePersonnelDto): Promise<{
@@ -184,6 +188,7 @@ export declare class PersonnelService {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: Prisma.Decimal;
     }>;
     remove(id: number): Promise<{
         clinique: {
@@ -226,5 +231,6 @@ export declare class PersonnelService {
         telephone: string | null;
         email: string | null;
         dateEmbauche: Date | null;
+        salaireBase: Prisma.Decimal;
     }>;
 }
