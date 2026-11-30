@@ -911,6 +911,7 @@ export declare class PharmacieController {
         lignes: any[];
         totaux: {
             produits: number;
+            entrees: any;
             dispense: any;
             retire: any;
             total: any;

@@ -1651,7 +1651,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
         const groupes = await this.prisma.mouvementStock.groupBy({
             by: ['medicamentId', 'type'],
             where: {
-                type: { in: ['SORTIE', 'RETRAIT', 'INVENTAIRE'] },
+                type: { in: ['ENTREE', 'SORTIE', 'RETRAIT', 'INVENTAIRE'] },
                 createdAt: { gte: d, lte: f },
                 ...(filtres.utilisateurId ? { utilisateurId: filtres.utilisateurId } : {}),
                 medicament: filtreMedicament,
@@ -1660,6 +1660,16 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             _sum: { quantite: true },
             _count: { _all: true },
         });
+        const depuisDebut = await this.prisma.mouvementStock.groupBy({
+            by: ['medicamentId'],
+            where: {
+                createdAt: { gte: d },
+                medicament: filtreMedicament,
+                ...(medicamentIds.length ? { medicamentId: { in: medicamentIds } } : {}),
+            },
+            _sum: { quantite: true },
+        });
+        const variationDepuisDebut = new Map(depuisDebut.map((g) => [g.medicamentId, g._sum.quantite ?? 0]));
         const medicaments = await this.prisma.medicament.findMany({
             where: { id: { in: [...new Set(groupes.map((g) => g.medicamentId))] } },
             select: { id: true, nom: true, forme: true, dosage: true, uniteVente: true, consommable: true, prixVente: true, stock: true },
@@ -1680,6 +1690,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
                     consommable: m.consommable,
                     prixVente: Number(m.prixVente ?? 0),
                     stockActuel: m.stock,
+                    entrees: 0,
                     dispense: 0,
                     retire: 0,
                     ecartInventaire: 0,
@@ -1688,7 +1699,10 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             }
             const l = lignes.get(m.id);
             const q = g._sum.quantite ?? 0;
-            if (g.type === 'SORTIE') {
+            if (g.type === 'ENTREE') {
+                l.entrees += q;
+            }
+            else if (g.type === 'SORTIE') {
                 l.dispense += -q;
                 l.nbSorties += g._count._all;
             }
@@ -1703,7 +1717,14 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
         const resultat = [...lignes.values()]
             .map((l) => {
             const total = l.dispense + l.retire;
-            return { ...l, total, valeur: l.consommable ? 0 : total * l.prixVente };
+            const variation = variationDepuisDebut.get(l.medicamentId) ?? 0;
+            return {
+                ...l,
+                total,
+                stockDebut: l.stockActuel - variation,
+                autresMouvements: variation - (l.entrees - total + l.ecartInventaire),
+                valeur: l.consommable ? 0 : total * l.prixVente,
+            };
         })
             .filter((l) => l.total > 0 || l.ecartInventaire !== 0)
             .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom));
@@ -1712,6 +1733,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             lignes: resultat,
             totaux: {
                 produits: resultat.filter((l) => l.total > 0).length,
+                entrees: resultat.reduce((s, l) => s + l.entrees, 0),
                 dispense: resultat.reduce((s, l) => s + l.dispense, 0),
                 retire: resultat.reduce((s, l) => s + l.retire, 0),
                 total: resultat.reduce((s, l) => s + l.total, 0),

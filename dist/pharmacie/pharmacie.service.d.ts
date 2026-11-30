@@ -1065,6 +1065,7 @@ export declare class PharmacieService {
         lignes: any[];
         totaux: {
             produits: number;
+            entrees: any;
             dispense: any;
             retire: any;
             total: any;
