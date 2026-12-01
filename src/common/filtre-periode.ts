@@ -52,6 +52,34 @@ export function bornesPeriode(
 }
 
 /**
+ * Bornes des onglets « Historique » : période facultative (debut / fin).
+ * - aucune date            → aujourd'hui (données du jour par défaut) ;
+ * - date de fin vide       → jusqu'à aujourd'hui ;
+ * - date de début vide     → depuis le tout début ;
+ * - jour (ancien paramètre, applis mobiles déjà installées) → ce jour seul.
+ */
+export function bornesHistorique(p: {
+  jour?: string;
+  debut?: string;
+  fin?: string;
+  heureDebut?: string;
+  heureFin?: string;
+}) {
+  const valide = (v?: string) => (v && DATE_RE.test(v) ? v : undefined);
+  const auj = jourLocal();
+  let d = valide(p.debut);
+  let f = valide(p.fin);
+  if (!d && !f) {
+    d = f = valide(p.jour) ?? auj;
+  } else if (!d) {
+    d = '2000-01-01';
+  } else if (!f) {
+    f = d > auj ? d : auj;
+  }
+  return bornesPeriode(d as string, f, p.heureDebut, p.heureFin);
+}
+
+/**
  * Pour les listes où « jour vide = tous les jours » : renvoie les bornes si un
  * jour OU une heure est donné (heure seule = aujourd'hui), sinon undefined.
  */

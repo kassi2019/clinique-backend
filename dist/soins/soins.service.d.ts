@@ -352,6 +352,8 @@ export declare class SoinsService {
         passagePrestationId: number;
     }>;
     realisations(cliniqueId: number, page?: number, perPage?: number, jour?: string, recherche?: string, filtres?: {
+        debut?: string;
+        fin?: string;
         heureDebut?: string;
         heureFin?: string;
         utilisateurId?: number;

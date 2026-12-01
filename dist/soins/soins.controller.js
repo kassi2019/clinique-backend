@@ -38,8 +38,8 @@ let SoinsController = class SoinsController {
     administrer(id, body, req) {
         return this.soinsService.administrer(id, body.date ?? new Date().toISOString(), body.observations, req.user.id);
     }
-    realisations(cliniqueId, page, perPage, jour, recherche, heureDebut, heureFin, utilisateurId) {
-        return this.soinsService.realisations(cliniqueId, page ? Number(page) : 1, perPage ? Number(perPage) : 10, jour, recherche, { heureDebut, heureFin, utilisateurId: (0, filtre_periode_1.utilisateurFiltre)(utilisateurId) });
+    realisations(cliniqueId, page, perPage, jour, recherche, heureDebut, heureFin, utilisateurId, debut, fin) {
+        return this.soinsService.realisations(cliniqueId, page ? Number(page) : 1, perPage ? Number(perPage) : 10, jour, recherche, { debut, fin, heureDebut, heureFin, utilisateurId: (0, filtre_periode_1.utilisateurFiltre)(utilisateurId) });
     }
 };
 exports.SoinsController = SoinsController;
@@ -93,8 +93,10 @@ __decorate([
     __param(5, (0, common_1.Query)('heureDebut')),
     __param(6, (0, common_1.Query)('heureFin')),
     __param(7, (0, common_1.Query)('utilisateurId')),
+    __param(8, (0, common_1.Query)('debut')),
+    __param(9, (0, common_1.Query)('fin')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Number, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", void 0)
 ], SoinsController.prototype, "realisations", null);
 exports.SoinsController = SoinsController = __decorate([

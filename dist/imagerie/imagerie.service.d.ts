@@ -278,6 +278,9 @@ export declare class ImagerieService {
     }>;
     historique(params: {
         jour?: string;
+        debut?: string;
+        fin?: string;
+        statut?: string;
         heureDebut?: string;
         heureFin?: string;
         utilisateurId?: number;

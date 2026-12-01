@@ -1,4 +1,4 @@
-import { bornesPeriode, DATE_RE, heureValide, jourLocal } from '../common/filtre-periode';
+import { bornesHistorique, bornesPeriode, DATE_RE, heureValide, jourLocal } from '../common/filtre-periode';
 import {
   BadRequestException,
   Injectable,
@@ -1493,15 +1493,32 @@ export class PharmacieService {
   }
 
   /** Mouvements d'un médicament. */
-  async mouvements(medicamentId: number) {
+  async mouvements(
+    medicamentId: number,
+    filtres: {
+      debut?: string;
+      fin?: string;
+      heureDebut?: string;
+      heureFin?: string;
+      utilisateurId?: number;
+      type?: string;
+    } = {},
+  ) {
+    // Avec une date : toute la période ; sans date : les 100 derniers mouvements
+    const avecPeriode = !!(filtres.debut || filtres.fin);
     const mouvements = await this.prisma.mouvementStock.findMany({
-      where: { medicamentId },
+      where: {
+        medicamentId,
+        ...(avecPeriode ? { createdAt: bornesHistorique(filtres) } : {}),
+        ...(filtres.utilisateurId ? { utilisateurId: filtres.utilisateurId } : {}),
+        ...(filtres.type ? { type: filtres.type } : {}),
+      },
       include: {
         utilisateur: { select: { matricule: true, personnel: { select: { nom: true, prenom: true } } } },
         lot: { select: { numeroLot: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 100,
+      ...(avecPeriode ? {} : { take: 100 }),
     });
     return mouvements.map((m) => ({
       ...m,

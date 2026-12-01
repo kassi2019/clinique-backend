@@ -212,12 +212,12 @@ let SoinsService = class SoinsService {
         });
     }
     async realisations(cliniqueId, page = 1, perPage = 10, jour, recherche, filtres = {}) {
-        const periode = (0, filtre_periode_1.bornesJourOptionnel)(jour, filtres.heureDebut, filtres.heureFin);
+        const periode = (0, filtre_periode_1.bornesHistorique)({ ...filtres, jour });
         const parAgent = filtres.utilisateurId ? { agentId: filtres.utilisateurId } : {};
         const ref = recherche?.trim().toUpperCase();
         const where = {
             soin: { cliniqueId },
-            ...(periode ? { date: periode } : {}),
+            date: periode,
             ...parAgent,
             ...(ref
                 ? {
@@ -233,7 +233,7 @@ let SoinsService = class SoinsService {
         };
         const whereAdmin = {
             prescriptionSoin: { cliniqueId },
-            ...(periode ? { date: periode } : {}),
+            date: periode,
             ...parAgent,
             ...(ref
                 ? {

@@ -1218,15 +1218,21 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             },
         };
     }
-    async mouvements(medicamentId) {
+    async mouvements(medicamentId, filtres = {}) {
+        const avecPeriode = !!(filtres.debut || filtres.fin);
         const mouvements = await this.prisma.mouvementStock.findMany({
-            where: { medicamentId },
+            where: {
+                medicamentId,
+                ...(avecPeriode ? { createdAt: (0, filtre_periode_1.bornesHistorique)(filtres) } : {}),
+                ...(filtres.utilisateurId ? { utilisateurId: filtres.utilisateurId } : {}),
+                ...(filtres.type ? { type: filtres.type } : {}),
+            },
             include: {
                 utilisateur: { select: { matricule: true, personnel: { select: { nom: true, prenom: true } } } },
                 lot: { select: { numeroLot: true } },
             },
             orderBy: { createdAt: 'desc' },
-            take: 100,
+            ...(avecPeriode ? {} : { take: 100 }),
         });
         return mouvements.map((m) => ({
             ...m,

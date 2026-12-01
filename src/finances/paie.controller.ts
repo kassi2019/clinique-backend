@@ -16,6 +16,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -62,6 +63,22 @@ class ModifierBulletinDto {
   @IsOptional() @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => LigneDto) lignes?: LigneDto[];
   @IsOptional() @IsString() @MaxLength(255) observation?: string | null;
 }
+class LibelleDto {
+  @IsString()
+  @IsNotEmpty({ message: 'Le libellé est obligatoire.' })
+  @MaxLength(100, { message: 'Libellé trop long (100 caractères au maximum).' })
+  libelle: string;
+  @IsIn(['PRIME', 'RETENUE'], { message: 'Choisissez le type : prime ou retenue.' }) type: 'PRIME' | 'RETENUE';
+}
+class ModifierLibelleDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty({ message: 'Le libellé est obligatoire.' })
+  @MaxLength(100, { message: 'Libellé trop long (100 caractères au maximum).' })
+  libelle?: string;
+  @IsOptional() @IsIn(['PRIME', 'RETENUE'], { message: 'Choisissez le type : prime ou retenue.' }) type?: 'PRIME' | 'RETENUE';
+  @IsOptional() @IsBoolean() actif?: boolean;
+}
 class PaiementDto {
   @IsDateString({}, { message: 'Date de paiement invalide.' }) datePaiement: string;
   @IsIn(MODES_PAIEMENT_PAIE, { message: 'Mode de paiement inconnu.' }) modePaiement: string;
@@ -70,11 +87,13 @@ class PaiementDto {
 const MOIS_ = 'FINANCES.PAIE_MOIS';
 const SALAIRES = 'FINANCES.PAIE_SALAIRES';
 const HISTORIQUE = 'FINANCES.PAIE_HISTORIQUE';
+const PARAMETRES = 'FINANCES.PAIE_PARAMETRES';
 
 /**
  * Gestion de la paie — module Finances, onglet « Gestion de la paie ».
  * Droits par sous-onglet (Paramétrage → Utilisateurs) : FINANCES.PAIE_MOIS (Paie du mois),
- * FINANCES.PAIE_SALAIRES (Salaires de base), FINANCES.PAIE_HISTORIQUE (Historique par agent).
+ * FINANCES.PAIE_SALAIRES (Salaires de base), FINANCES.PAIE_HISTORIQUE (Historique par agent),
+ * FINANCES.PAIE_PARAMETRES (bouton « ⚙️ Paramètres » : libellés des primes et retenues).
  *   GET    /api/finances/paie/salaires?cliniqueId          personnel + salaire de base
  *   PATCH  /api/finances/paie/salaires/:personnelId        salaire de base
  *   GET    /api/finances/paie/bulletins?cliniqueId&mois | &personnelId&annee
@@ -84,6 +103,8 @@ const HISTORIQUE = 'FINANCES.PAIE_HISTORIQUE';
  *   DELETE /api/finances/paie/bulletins/:id                brouillon seulement
  *   POST   /api/finances/paie/bulletins/:id/valider | /brouillon | /payer {datePaiement, modePaiement}
  *   POST   /api/finances/paie/valider {cliniqueId, mois}   tous les brouillons du mois
+ *   GET    /api/finances/paie/libelles                     libellés et leur type (actifs et inactifs)
+ *   POST   /api/finances/paie/libelles {libelle, type}     + PATCH | DELETE /libelles/:id
  */
 @UseGuards(JwtAuthGuard, FinancesGuard, OngletGuard)
 @Onglet(MOIS_, SALAIRES, HISTORIQUE)
@@ -171,5 +192,30 @@ export class PaieController {
   @HttpCode(200)
   validerMois(@Body() dto: MoisDto) {
     return this.paie.validerMois(dto.cliniqueId, dto.mois);
+  }
+
+  // Lus aussi pour remplir les listes d'un bulletin
+  @Onglet(MOIS_, HISTORIQUE, PARAMETRES)
+  @Get('libelles')
+  libelles() {
+    return this.paie.libelles();
+  }
+
+  @Onglet(PARAMETRES)
+  @Post('libelles')
+  creerLibelle(@Body() dto: LibelleDto) {
+    return this.paie.creerLibelle(dto);
+  }
+
+  @Onglet(PARAMETRES)
+  @Patch('libelles/:id')
+  modifierLibelle(@Param('id', ParseIntPipe) id: number, @Body() dto: ModifierLibelleDto) {
+    return this.paie.modifierLibelle(id, dto);
+  }
+
+  @Onglet(PARAMETRES)
+  @Delete('libelles/:id')
+  supprimerLibelle(@Param('id', ParseIntPipe) id: number) {
+    return this.paie.supprimerLibelle(id);
   }
 }

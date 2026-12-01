@@ -13,6 +13,8 @@ import { PrismaService } from '../prisma/prisma.service';
  *   automatique des cotisations (CNPS, ITS…) ;
  * - cycle : BROUILLON (modifiable, supprimable) -> VALIDE -> PAYE (date, mode).
  *   Un bulletin validé peut être remis en brouillon tant qu'il n'est pas payé.
+ * - le libellé d'une prime ou retenue se choisit dans la liste paramétrée
+ *   (libelles_paie), où chaque libellé est rattaché à un seul type.
  * Les agents payés à la vacation restent gérés dans « Fiches de vacation ».
  * =============================================================================
  */
@@ -183,6 +185,7 @@ export class PaieService {
     const lignes: LigneBulletinSaisie[] = (
       dto.lignes ?? avant.lignes.map((l) => ({ type: l.type as 'PRIME' | 'RETENUE', libelle: l.libelle, montant: l.montant }))
     ).map((l) => ({ type: l.type, libelle: l.libelle.trim().toUpperCase(), montant: arrondi(Number(l.montant)) }));
+    if (dto.lignes) await this.verifierLibelles(lignes, avant.lignes);
     const totalPrimes = arrondi(lignes.filter((l) => l.type === 'PRIME').reduce((s, l) => s + l.montant, 0));
     const totalRetenues = arrondi(lignes.filter((l) => l.type === 'RETENUE').reduce((s, l) => s + l.montant, 0));
     const netAPayer = arrondi(salaireBase + totalPrimes - totalRetenues);
@@ -254,6 +257,68 @@ export class PaieService {
       data: { statut: 'VALIDE' },
     });
     return { valides: r.count };
+  }
+
+  // ───────── Paramètres : libellés des primes et retenues ─────────
+
+  libelles() {
+    return this.prisma.libellePaie.findMany({ orderBy: [{ type: 'asc' }, { libelle: 'asc' }] });
+  }
+
+  async creerLibelle(dto: { libelle: string; type: 'PRIME' | 'RETENUE' }) {
+    const libelle = await this.libelleDisponible(dto.libelle);
+    return this.prisma.libellePaie.create({ data: { libelle, type: dto.type } });
+  }
+
+  /** Les bulletins existants gardent le libellé et le type enregistrés avec eux. */
+  async modifierLibelle(id: number, dto: { libelle?: string; type?: 'PRIME' | 'RETENUE'; actif?: boolean }) {
+    await this.trouverLibelle(id);
+    const libelle = dto.libelle === undefined ? undefined : await this.libelleDisponible(dto.libelle, id);
+    return this.prisma.libellePaie.update({ where: { id }, data: { libelle, type: dto.type, actif: dto.actif } });
+  }
+
+  async supprimerLibelle(id: number) {
+    await this.trouverLibelle(id);
+    await this.prisma.libellePaie.delete({ where: { id } });
+    return { message: 'Libellé supprimé.' };
+  }
+
+  private async trouverLibelle(id: number) {
+    const l = await this.prisma.libellePaie.findUnique({ where: { id } });
+    if (!l) throw new NotFoundException('Libellé introuvable.');
+    return l;
+  }
+
+  /** Libellé mis en forme (majuscules, espaces) ; refuse un libellé déjà rattaché à un type. */
+  private async libelleDisponible(saisi: string, saufId?: number) {
+    const libelle = saisi.trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!libelle) throw new BadRequestException('Le libellé est obligatoire.');
+    const existe = await this.prisma.libellePaie.findUnique({ where: { libelle } });
+    if (existe && existe.id !== saufId) {
+      throw new BadRequestException(
+        `« ${existe.libelle} » existe déjà, rattaché au type ${existe.type === 'PRIME' ? 'Prime' : 'Retenue'}` +
+          `${existe.actif ? '' : ' (inactif : réactivez-le)'}.`,
+      );
+    }
+    return libelle;
+  }
+
+  /**
+   * Chaque ligne doit utiliser un libellé actif rattaché à son type. Une ligne déjà
+   * enregistrée dans ce bulletin reste acceptée, même si le paramétrage a changé depuis.
+   */
+  private async verifierLibelles(lignes: LigneBulletinSaisie[], avant: { type: string; libelle: string }[]) {
+    const cle = (l: { type: string; libelle: string }) => `${l.type}|${l.libelle}`;
+    const actifs = await this.prisma.libellePaie.findMany({ where: { actif: true } });
+    const permis = new Set([...actifs, ...avant].map(cle));
+    const refusee = lignes.find((l) => !permis.has(cle(l)));
+    if (!refusee) return;
+    const type = refusee.type === 'PRIME' ? 'primes' : 'retenues';
+    throw new BadRequestException(
+      refusee.libelle
+        ? `« ${refusee.libelle} » ne fait pas partie des ${type} paramétrées (Paie → Paramètres).`
+        : 'Le libellé de chaque prime ou retenue est obligatoire.',
+    );
   }
 
   private async trouver(id: number) {

@@ -83,10 +83,16 @@ export class LaboratoireController {
     @Query('heureDebut') heureDebut?: string,
     @Query('heureFin') heureFin?: string,
     @Query('utilisateurId') utilisateurId?: string,
+    @Query('debut') debut?: string,
+    @Query('fin') fin?: string,
+    @Query('statut') statut?: string,
   ) {
     if (!cliniqueId) return { data: [], total: 0, page: 1, perPage: 10, totalPages: 0 };
     return this.laboratoireService.historique({
       jour,
+      debut,
+      fin,
+      statut,
       heureDebut,
       heureFin,
       utilisateurId: utilisateurFiltre(utilisateurId),

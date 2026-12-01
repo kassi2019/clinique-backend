@@ -148,6 +148,8 @@ let PaieService = class PaieService {
         }
         const salaireBase = arrondi(dto.salaireBase ?? avant.salaireBase);
         const lignes = (dto.lignes ?? avant.lignes.map((l) => ({ type: l.type, libelle: l.libelle, montant: l.montant }))).map((l) => ({ type: l.type, libelle: l.libelle.trim().toUpperCase(), montant: arrondi(Number(l.montant)) }));
+        if (dto.lignes)
+            await this.verifierLibelles(lignes, avant.lignes);
         const totalPrimes = arrondi(lignes.filter((l) => l.type === 'PRIME').reduce((s, l) => s + l.montant, 0));
         const totalRetenues = arrondi(lignes.filter((l) => l.type === 'RETENUE').reduce((s, l) => s + l.montant, 0));
         const netAPayer = arrondi(salaireBase + totalPrimes - totalRetenues);
@@ -210,6 +212,52 @@ let PaieService = class PaieService {
             data: { statut: 'VALIDE' },
         });
         return { valides: r.count };
+    }
+    libelles() {
+        return this.prisma.libellePaie.findMany({ orderBy: [{ type: 'asc' }, { libelle: 'asc' }] });
+    }
+    async creerLibelle(dto) {
+        const libelle = await this.libelleDisponible(dto.libelle);
+        return this.prisma.libellePaie.create({ data: { libelle, type: dto.type } });
+    }
+    async modifierLibelle(id, dto) {
+        await this.trouverLibelle(id);
+        const libelle = dto.libelle === undefined ? undefined : await this.libelleDisponible(dto.libelle, id);
+        return this.prisma.libellePaie.update({ where: { id }, data: { libelle, type: dto.type, actif: dto.actif } });
+    }
+    async supprimerLibelle(id) {
+        await this.trouverLibelle(id);
+        await this.prisma.libellePaie.delete({ where: { id } });
+        return { message: 'Libellé supprimé.' };
+    }
+    async trouverLibelle(id) {
+        const l = await this.prisma.libellePaie.findUnique({ where: { id } });
+        if (!l)
+            throw new common_1.NotFoundException('Libellé introuvable.');
+        return l;
+    }
+    async libelleDisponible(saisi, saufId) {
+        const libelle = saisi.trim().replace(/\s+/g, ' ').toUpperCase();
+        if (!libelle)
+            throw new common_1.BadRequestException('Le libellé est obligatoire.');
+        const existe = await this.prisma.libellePaie.findUnique({ where: { libelle } });
+        if (existe && existe.id !== saufId) {
+            throw new common_1.BadRequestException(`« ${existe.libelle} » existe déjà, rattaché au type ${existe.type === 'PRIME' ? 'Prime' : 'Retenue'}` +
+                `${existe.actif ? '' : ' (inactif : réactivez-le)'}.`);
+        }
+        return libelle;
+    }
+    async verifierLibelles(lignes, avant) {
+        const cle = (l) => `${l.type}|${l.libelle}`;
+        const actifs = await this.prisma.libellePaie.findMany({ where: { actif: true } });
+        const permis = new Set([...actifs, ...avant].map(cle));
+        const refusee = lignes.find((l) => !permis.has(cle(l)));
+        if (!refusee)
+            return;
+        const type = refusee.type === 'PRIME' ? 'primes' : 'retenues';
+        throw new common_1.BadRequestException(refusee.libelle
+            ? `« ${refusee.libelle} » ne fait pas partie des ${type} paramétrées (Paie → Paramètres).`
+            : 'Le libellé de chaque prime ou retenue est obligatoire.');
     }
     async trouver(id) {
         const b = await this.prisma.bulletinPaie.findUnique({ where: { id }, include: INCLURE });

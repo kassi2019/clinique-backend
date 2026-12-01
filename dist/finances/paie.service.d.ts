@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 export declare const MOIS_PAIE: RegExp;
 export declare const MODES_PAIEMENT_PAIE: string[];
@@ -196,6 +197,43 @@ export declare class PaieService {
     validerMois(cliniqueId: number, mois: string): Promise<{
         valides: number;
     }>;
+    libelles(): Prisma.PrismaPromise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }[]>;
+    creerLibelle(dto: {
+        libelle: string;
+        type: 'PRIME' | 'RETENUE';
+    }): Promise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }>;
+    modifierLibelle(id: number, dto: {
+        libelle?: string;
+        type?: 'PRIME' | 'RETENUE';
+        actif?: boolean;
+    }): Promise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }>;
+    supprimerLibelle(id: number): Promise<{
+        message: string;
+    }>;
+    private trouverLibelle;
+    private libelleDisponible;
+    private verifierLibelles;
     private trouver;
     private creerBulletin;
 }

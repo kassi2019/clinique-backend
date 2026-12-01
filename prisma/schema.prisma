@@ -2054,3 +2054,17 @@ model LigneBulletin {
   @@index([bulletinId])
   @@map("lignes_bulletin")
 }
+
+// Libellés proposés dans les bulletins (Paie → ⚙️ Paramètres), communs à toutes les cliniques.
+// Chaque libellé est rattaché à un seul type. Les bulletins gardent leur propre copie du
+// libellé : modifier ou supprimer un libellé ici ne change aucun bulletin existant.
+model LibellePaie {
+  id        Int      @id @default(autoincrement())
+  libelle   String   @unique @db.NVarChar(100)
+  type      String   @db.NVarChar(10) // PRIME / RETENUE
+  actif     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("libelles_paie")
+}

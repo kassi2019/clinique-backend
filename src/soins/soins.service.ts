@@ -1,4 +1,4 @@
-import { bornesJourOptionnel } from '../common/filtre-periode';
+import { bornesHistorique } from '../common/filtre-periode';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { critereNomPrenoms } from '../common/recherche-patient';
@@ -244,22 +244,22 @@ export class SoinsService {
     });
   }
 
-  /** Historique des réalisations (paginé, filtre jour et recherche facultatifs). */
+  /** Historique des réalisations (paginé, défaut : jour courant ; période et recherche facultatives). */
   async realisations(
     cliniqueId: number,
     page = 1,
     perPage = 10,
     jour?: string,
     recherche?: string,
-    filtres: { heureDebut?: string; heureFin?: string; utilisateurId?: number } = {},
+    filtres: { debut?: string; fin?: string; heureDebut?: string; heureFin?: string; utilisateurId?: number } = {},
   ) {
-    // Jour vide = tous les jours ; heures et agent facultatifs (combinables)
-    const periode = bornesJourOptionnel(jour, filtres.heureDebut, filtres.heureFin);
+    // Aucune date = aujourd'hui ; heures et agent facultatifs (combinables)
+    const periode = bornesHistorique({ ...filtres, jour });
     const parAgent = filtres.utilisateurId ? { agentId: filtres.utilisateurId } : {};
     const ref = recherche?.trim().toUpperCase();
     const where = {
       soin: { cliniqueId },
-      ...(periode ? { date: periode } : {}),
+      date: periode,
       ...parAgent,
       ...(ref
         ? {
@@ -276,7 +276,7 @@ export class SoinsService {
     // Administrations des soins prescrits : même filtre, même forme de ligne
     const whereAdmin = {
       prescriptionSoin: { cliniqueId },
-      ...(periode ? { date: periode } : {}),
+      date: periode,
       ...parAgent,
       ...(ref
         ? {

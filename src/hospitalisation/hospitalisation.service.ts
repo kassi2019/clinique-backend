@@ -1,4 +1,4 @@
-import { bornesPeriode } from '../common/filtre-periode';
+import { bornesHistorique } from '../common/filtre-periode';
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -396,6 +396,8 @@ export class HospitalisationService {
   /** Historique des séjours, paginé (défaut : jour courant par date d'entrée). */
   async historique(params: {
     jour?: string;
+    debut?: string;
+    fin?: string;
     heureDebut?: string;
     heureFin?: string;
     utilisateurId?: number;
@@ -405,11 +407,9 @@ export class HospitalisationService {
     perPage: number;
     cliniqueId: number;
   }) {
-    const { jour, recherche, statut, page, perPage, cliniqueId } = params;
-    const jourRef =
-      jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : new Date().toISOString().slice(0, 10);
-    // Heures facultatives (heure de début / de fin dans la journée)
-    const { gte: debut, lte: fin } = bornesPeriode(jourRef, jourRef, params.heureDebut, params.heureFin);
+    const { recherche, statut, page, perPage, cliniqueId } = params;
+    // Période et heures facultatives (aucune date = aujourd'hui)
+    const { gte: debut, lte: fin } = bornesHistorique(params);
 
     const where: Prisma.HospitalisationWhereInput = {
       cliniqueId,

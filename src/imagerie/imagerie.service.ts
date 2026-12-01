@@ -1,4 +1,4 @@
-import { bornesPeriode } from '../common/filtre-periode';
+import { bornesHistorique } from '../common/filtre-periode';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -264,6 +264,9 @@ export class ImagerieService {
   /** Historique des examens réalisés, paginé (défaut : jour courant). */
   async historique(params: {
     jour?: string;
+    debut?: string;
+    fin?: string;
+    statut?: string;
     heureDebut?: string;
     heureFin?: string;
     utilisateurId?: number;
@@ -272,16 +275,15 @@ export class ImagerieService {
     perPage: number;
     cliniqueId: number;
   }) {
-    const { jour, recherche, page, perPage, cliniqueId } = params;
-    const jourRef =
-      jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : new Date().toISOString().slice(0, 10);
-    // Heures facultatives (heure de début / de fin dans la journée)
-    const { gte: debut, lte: fin } = bornesPeriode(jourRef, jourRef, params.heureDebut, params.heureFin);
+    const { recherche, page, perPage, cliniqueId } = params;
+    // Période et heures facultatives (aucune date = aujourd'hui)
+    const { gte: debut, lte: fin } = bornesHistorique(params);
 
     const where: Prisma.ExamenImagerieWhereInput = {
       cliniqueId,
       createdAt: { gte: debut, lte: fin },
     };
+    if (params.statut && ['RESULTATS', 'VALIDE'].includes(params.statut)) where.statut = params.statut;
     // Utilisateur : celui qui a réalisé OU validé (facultatif)
     if (params.utilisateurId) where.AND = [{ OR: [{ saisiParId: params.utilisateurId }, { valideParId: params.utilisateurId }] }];
     const ref = recherche?.trim().toUpperCase();

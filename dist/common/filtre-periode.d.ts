@@ -8,6 +8,16 @@ export declare function bornesPeriode(jourDebut: string, jourFin?: string, heure
     gte: Date;
     lte: Date;
 };
+export declare function bornesHistorique(p: {
+    jour?: string;
+    debut?: string;
+    fin?: string;
+    heureDebut?: string;
+    heureFin?: string;
+}): {
+    gte: Date;
+    lte: Date;
+};
 export declare function bornesJourOptionnel(jour?: string, heureDebut?: string, heureFin?: string): {
     gte: Date;
     lte: Date;

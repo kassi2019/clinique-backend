@@ -950,7 +950,7 @@ export declare class PharmacieController {
             quantiteMoins: number;
         };
     }>;
-    mouvements(medicamentId: number): Promise<{
+    mouvements(medicamentId: number, debut?: string, fin?: string, heureDebut?: string, heureFin?: string, utilisateurId?: string, type?: string): Promise<{
         utilisateur: {
             matricule: string;
             nom: string;

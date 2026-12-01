@@ -312,8 +312,23 @@ export class PharmacieController {
 
   @Onglet('PHARMACIE.STOCKS')
   @Get('mouvements/:medicamentId')
-  mouvements(@Param('medicamentId', ParseIntPipe) medicamentId: number) {
-    return this.pharmacieService.mouvements(medicamentId);
+  mouvements(
+    @Param('medicamentId', ParseIntPipe) medicamentId: number,
+    @Query('debut') debut?: string,
+    @Query('fin') fin?: string,
+    @Query('heureDebut') heureDebut?: string,
+    @Query('heureFin') heureFin?: string,
+    @Query('utilisateurId') utilisateurId?: string,
+    @Query('type') type?: string,
+  ) {
+    return this.pharmacieService.mouvements(medicamentId, {
+      debut,
+      fin,
+      heureDebut,
+      heureFin,
+      utilisateurId: utilisateurFiltre(utilisateurId),
+      type,
+    });
   }
 
   @Get('alertes')

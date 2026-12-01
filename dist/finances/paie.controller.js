@@ -95,6 +95,37 @@ __decorate([
     (0, class_validator_1.MaxLength)(255),
     __metadata("design:type", String)
 ], ModifierBulletinDto.prototype, "observation", void 0);
+class LibelleDto {
+}
+__decorate([
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'Le libellé est obligatoire.' }),
+    (0, class_validator_1.MaxLength)(100, { message: 'Libellé trop long (100 caractères au maximum).' }),
+    __metadata("design:type", String)
+], LibelleDto.prototype, "libelle", void 0);
+__decorate([
+    (0, class_validator_1.IsIn)(['PRIME', 'RETENUE'], { message: 'Choisissez le type : prime ou retenue.' }),
+    __metadata("design:type", String)
+], LibelleDto.prototype, "type", void 0);
+class ModifierLibelleDto {
+}
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsString)(),
+    (0, class_validator_1.IsNotEmpty)({ message: 'Le libellé est obligatoire.' }),
+    (0, class_validator_1.MaxLength)(100, { message: 'Libellé trop long (100 caractères au maximum).' }),
+    __metadata("design:type", String)
+], ModifierLibelleDto.prototype, "libelle", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsIn)(['PRIME', 'RETENUE'], { message: 'Choisissez le type : prime ou retenue.' }),
+    __metadata("design:type", String)
+], ModifierLibelleDto.prototype, "type", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsBoolean)(),
+    __metadata("design:type", Boolean)
+], ModifierLibelleDto.prototype, "actif", void 0);
 class PaiementDto {
 }
 __decorate([
@@ -108,6 +139,7 @@ __decorate([
 const MOIS_ = 'FINANCES.PAIE_MOIS';
 const SALAIRES = 'FINANCES.PAIE_SALAIRES';
 const HISTORIQUE = 'FINANCES.PAIE_HISTORIQUE';
+const PARAMETRES = 'FINANCES.PAIE_PARAMETRES';
 let PaieController = class PaieController {
     constructor(paie) {
         this.paie = paie;
@@ -150,6 +182,18 @@ let PaieController = class PaieController {
     }
     validerMois(dto) {
         return this.paie.validerMois(dto.cliniqueId, dto.mois);
+    }
+    libelles() {
+        return this.paie.libelles();
+    }
+    creerLibelle(dto) {
+        return this.paie.creerLibelle(dto);
+    }
+    modifierLibelle(id, dto) {
+        return this.paie.modifierLibelle(id, dto);
+    }
+    supprimerLibelle(id) {
+        return this.paie.supprimerLibelle(id);
     }
 };
 exports.PaieController = PaieController;
@@ -251,6 +295,38 @@ __decorate([
     __metadata("design:paramtypes", [MoisDto]),
     __metadata("design:returntype", void 0)
 ], PaieController.prototype, "validerMois", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)(MOIS_, HISTORIQUE, PARAMETRES),
+    (0, common_1.Get)('libelles'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], PaieController.prototype, "libelles", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)(PARAMETRES),
+    (0, common_1.Post)('libelles'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [LibelleDto]),
+    __metadata("design:returntype", void 0)
+], PaieController.prototype, "creerLibelle", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)(PARAMETRES),
+    (0, common_1.Patch)('libelles/:id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, ModifierLibelleDto]),
+    __metadata("design:returntype", void 0)
+], PaieController.prototype, "modifierLibelle", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)(PARAMETRES),
+    (0, common_1.Delete)('libelles/:id'),
+    __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number]),
+    __metadata("design:returntype", void 0)
+], PaieController.prototype, "supprimerLibelle", null);
 exports.PaieController = PaieController = __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, finances_guard_1.FinancesGuard, onglet_guard_1.OngletGuard),
     (0, onglet_decorator_1.Onglet)(MOIS_, SALAIRES, HISTORIQUE),

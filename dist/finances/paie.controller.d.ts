@@ -20,6 +20,15 @@ declare class ModifierBulletinDto {
     lignes?: LigneDto[];
     observation?: string | null;
 }
+declare class LibelleDto {
+    libelle: string;
+    type: 'PRIME' | 'RETENUE';
+}
+declare class ModifierLibelleDto {
+    libelle?: string;
+    type?: 'PRIME' | 'RETENUE';
+    actif?: boolean;
+}
 declare class PaiementDto {
     datePaiement: string;
     modePaiement: string;
@@ -273,6 +282,33 @@ export declare class PaieController {
     }>;
     validerMois(dto: MoisDto): Promise<{
         valides: number;
+    }>;
+    libelles(): import(".prisma/client").Prisma.PrismaPromise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }[]>;
+    creerLibelle(dto: LibelleDto): Promise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }>;
+    modifierLibelle(id: number, dto: ModifierLibelleDto): Promise<{
+        createdAt: Date;
+        id: number;
+        updatedAt: Date;
+        libelle: string;
+        type: string;
+        actif: boolean;
+    }>;
+    supprimerLibelle(id: number): Promise<{
+        message: string;
     }>;
 }
 export {};

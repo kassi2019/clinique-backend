@@ -44,11 +44,14 @@ let LaboratoireController = class LaboratoireController {
     valider(id, req) {
         return this.laboratoireService.valider(id, req.user.id);
     }
-    historique(jour, recherche, page, perPage, cliniqueId, heureDebut, heureFin, utilisateurId) {
+    historique(jour, recherche, page, perPage, cliniqueId, heureDebut, heureFin, utilisateurId, debut, fin, statut) {
         if (!cliniqueId)
             return { data: [], total: 0, page: 1, perPage: 10, totalPages: 0 };
         return this.laboratoireService.historique({
             jour,
+            debut,
+            fin,
+            statut,
             heureDebut,
             heureFin,
             utilisateurId: (0, filtre_periode_1.utilisateurFiltre)(utilisateurId),
@@ -117,8 +120,11 @@ __decorate([
     __param(5, (0, common_1.Query)('heureDebut')),
     __param(6, (0, common_1.Query)('heureFin')),
     __param(7, (0, common_1.Query)('utilisateurId')),
+    __param(8, (0, common_1.Query)('debut')),
+    __param(9, (0, common_1.Query)('fin')),
+    __param(10, (0, common_1.Query)('statut')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [String, String, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", void 0)
 ], LaboratoireController.prototype, "historique", null);
 exports.LaboratoireController = LaboratoireController = __decorate([

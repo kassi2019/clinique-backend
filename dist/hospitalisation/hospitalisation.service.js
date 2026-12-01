@@ -369,9 +369,8 @@ let HospitalisationService = class HospitalisationService {
         });
     }
     async historique(params) {
-        const { jour, recherche, statut, page, perPage, cliniqueId } = params;
-        const jourRef = jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : new Date().toISOString().slice(0, 10);
-        const { gte: debut, lte: fin } = (0, filtre_periode_1.bornesPeriode)(jourRef, jourRef, params.heureDebut, params.heureFin);
+        const { recherche, statut, page, perPage, cliniqueId } = params;
+        const { gte: debut, lte: fin } = (0, filtre_periode_1.bornesHistorique)(params);
         const where = {
             cliniqueId,
             dateEntree: { gte: debut, lte: fin },

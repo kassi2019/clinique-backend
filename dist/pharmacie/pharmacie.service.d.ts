@@ -776,7 +776,14 @@ export declare class PharmacieService {
             agents: string[];
         };
     }>;
-    mouvements(medicamentId: number): Promise<{
+    mouvements(medicamentId: number, filtres?: {
+        debut?: string;
+        fin?: string;
+        heureDebut?: string;
+        heureFin?: string;
+        utilisateurId?: number;
+        type?: string;
+    }): Promise<{
         utilisateur: {
             matricule: string;
             nom: string;

@@ -142,10 +142,14 @@ export class HospitalisationController {
     @Query('heureDebut') heureDebut?: string,
     @Query('heureFin') heureFin?: string,
     @Query('utilisateurId') utilisateurId?: string,
+    @Query('debut') debut?: string,
+    @Query('fin') fin?: string,
   ) {
     if (!cliniqueId) return { data: [], total: 0, page: 1, perPage: 10, totalPages: 0 };
     return this.hospitalisationService.historique({
       jour,
+      debut,
+      fin,
       heureDebut,
       heureFin,
       utilisateurId: utilisateurFiltre(utilisateurId),

@@ -78,6 +78,8 @@ export class SoinsController {
     @Query('heureDebut') heureDebut?: string,
     @Query('heureFin') heureFin?: string,
     @Query('utilisateurId') utilisateurId?: string,
+    @Query('debut') debut?: string,
+    @Query('fin') fin?: string,
   ) {
     return this.soinsService.realisations(
       cliniqueId,
@@ -85,7 +87,7 @@ export class SoinsController {
       perPage ? Number(perPage) : 10,
       jour,
       recherche,
-      { heureDebut, heureFin, utilisateurId: utilisateurFiltre(utilisateurId) },
+      { debut, fin, heureDebut, heureFin, utilisateurId: utilisateurFiltre(utilisateurId) },
     );
   }
 }

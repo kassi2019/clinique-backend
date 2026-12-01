@@ -244,13 +244,14 @@ let ImagerieService = class ImagerieService {
         });
     }
     async historique(params) {
-        const { jour, recherche, page, perPage, cliniqueId } = params;
-        const jourRef = jour && /^\d{4}-\d{2}-\d{2}$/.test(jour) ? jour : new Date().toISOString().slice(0, 10);
-        const { gte: debut, lte: fin } = (0, filtre_periode_1.bornesPeriode)(jourRef, jourRef, params.heureDebut, params.heureFin);
+        const { recherche, page, perPage, cliniqueId } = params;
+        const { gte: debut, lte: fin } = (0, filtre_periode_1.bornesHistorique)(params);
         const where = {
             cliniqueId,
             createdAt: { gte: debut, lte: fin },
         };
+        if (params.statut && ['RESULTATS', 'VALIDE'].includes(params.statut))
+            where.statut = params.statut;
         if (params.utilisateurId)
             where.AND = [{ OR: [{ saisiParId: params.utilisateurId }, { valideParId: params.utilisateurId }] }];
         const ref = recherche?.trim().toUpperCase();

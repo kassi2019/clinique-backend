@@ -78,11 +78,13 @@ let HospitalisationController = class HospitalisationController {
     sortie(id, dto, req) {
         return this.hospitalisationService.sortie(id, dto, req.user.id);
     }
-    historique(jour, recherche, statut, page, perPage, cliniqueId, heureDebut, heureFin, utilisateurId) {
+    historique(jour, recherche, statut, page, perPage, cliniqueId, heureDebut, heureFin, utilisateurId, debut, fin) {
         if (!cliniqueId)
             return { data: [], total: 0, page: 1, perPage: 10, totalPages: 0 };
         return this.hospitalisationService.historique({
             jour,
+            debut,
+            fin,
             heureDebut,
             heureFin,
             utilisateurId: (0, filtre_periode_1.utilisateurFiltre)(utilisateurId),
@@ -229,8 +231,10 @@ __decorate([
     __param(6, (0, common_1.Query)('heureDebut')),
     __param(7, (0, common_1.Query)('heureFin')),
     __param(8, (0, common_1.Query)('utilisateurId')),
+    __param(9, (0, common_1.Query)('debut')),
+    __param(10, (0, common_1.Query)('fin')),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [String, String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [String, String, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", void 0)
 ], HospitalisationController.prototype, "historique", null);
 exports.HospitalisationController = HospitalisationController = __decorate([

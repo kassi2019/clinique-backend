@@ -764,6 +764,8 @@ export declare class HospitalisationService {
     }>;
     historique(params: {
         jour?: string;
+        debut?: string;
+        fin?: string;
         heureDebut?: string;
         heureFin?: string;
         utilisateurId?: number;

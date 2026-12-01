@@ -62,6 +62,7 @@ export const ONGLETS: { module: string; code: string; nom: string }[] = [
   { module: 'FINANCES', code: 'FINANCES.PAIE_MOIS', nom: 'Paie — Paie du mois' },
   { module: 'FINANCES', code: 'FINANCES.PAIE_SALAIRES', nom: 'Paie — Salaires de base' },
   { module: 'FINANCES', code: 'FINANCES.PAIE_HISTORIQUE', nom: 'Paie — Historique par agent' },
+  { module: 'FINANCES', code: 'FINANCES.PAIE_PARAMETRES', nom: 'Paie — Paramètres (libellés des primes et retenues)' },
   // STATISTIQUES
   { module: 'STATISTIQUES', code: 'STATISTIQUES.TABLEAU-BORD', nom: 'Tableau de bord' },
   { module: 'STATISTIQUES', code: 'STATISTIQUES.FREQUENTATION', nom: 'Fréquentation' },
