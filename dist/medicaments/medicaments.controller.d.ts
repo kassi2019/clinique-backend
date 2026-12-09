@@ -1,7 +1,9 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { ImpressionService } from '../impression/impression.service';
 export declare class MedicamentsController {
     private prisma;
-    constructor(prisma: PrismaService);
+    private impression;
+    constructor(prisma: PrismaService, impression: ImpressionService);
     findAll(cliniqueId?: string): Promise<{
         consommable: boolean;
         createdAt: Date;
@@ -9,6 +11,7 @@ export declare class MedicamentsController {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -24,6 +27,7 @@ export declare class MedicamentsController {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -39,6 +43,7 @@ export declare class MedicamentsController {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -47,6 +52,22 @@ export declare class MedicamentsController {
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
     }>;
+    apercuEtiquettes(id: number): Promise<{
+        largeurEtiquette: number;
+        caracteresParColonne: number;
+        interligne: number;
+        hauteurCodeBarres: number;
+        nomLignes: string[];
+        code: string;
+        prix: string;
+        barres: string;
+        largeurModule: number;
+        debutCodeBarres: number;
+        medicamentId: number;
+        nom: string;
+        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE";
+    }>;
+    imprimerEtiquettes(id: number, dto: any): Promise<import("../impression/impression.service").ResultatImpression>;
     remove(id: number): Promise<{
         consommable: boolean;
         createdAt: Date;
@@ -54,6 +75,7 @@ export declare class MedicamentsController {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -65,5 +87,6 @@ export declare class MedicamentsController {
     importer(dto: any): Promise<{
         ajoutes: number;
         total: number;
+        erreurs: string[];
     }>;
 }

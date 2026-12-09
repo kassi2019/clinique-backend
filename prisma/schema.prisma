@@ -345,6 +345,8 @@ model JournalAction {
 model Medicament {
   id          Int      @id @default(autoincrement())
   cliniqueId  Int
+  // Code-barres collé sur la boîte : généré (MED000123) ou code fabricant saisi à la main
+  code        String   @db.NVarChar(50)
   nom         String
   forme       String? // comprimé, sirop, injectable, pommade...
   dosage      String? // 500 mg, 125 mg/5 ml...
@@ -365,6 +367,7 @@ model Medicament {
   lignesSoins   LigneSoin[]
 
   @@unique([cliniqueId, nom])
+  @@unique([cliniqueId, code])
   @@map("medicaments")
 }
 

@@ -19,11 +19,11 @@ export declare class RapportsController {
         };
         valeurs: {
             id: number;
+            colonne: number;
             ligne: number;
             valeur: number | null;
             rapportId: number;
             tableau: string;
-            colonne: number;
         }[];
         createdAt: Date;
         id: number;
@@ -48,11 +48,11 @@ export declare class RapportsController {
         portes: Record<string, boolean>;
         valeurs: {
             id: number;
+            colonne: number;
             ligne: number;
             valeur: number | null;
             rapportId: number;
             tableau: string;
-            colonne: number;
         }[];
         createdAt: Date;
         id: number;

@@ -633,6 +633,7 @@ export declare class PharmacieService {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -672,6 +673,7 @@ export declare class PharmacieService {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -733,6 +735,7 @@ export declare class PharmacieService {
         cliniqueId: number;
         updatedAt: Date;
         nom: string;
+        code: string;
         actif: boolean;
         forme: string | null;
         uniteVente: string;
@@ -833,6 +836,7 @@ export declare class PharmacieService {
             cliniqueId: number;
             updatedAt: Date;
             nom: string;
+            code: string;
             actif: boolean;
             forme: string | null;
             uniteVente: string;
@@ -865,8 +869,8 @@ export declare class PharmacieService {
         nom: string;
         actif: boolean;
         quantite: number;
-        unite: string | null;
         seuilAlerte: number;
+        unite: string | null;
     }[]>;
     creerConsommable(dto: any): Promise<{
         createdAt: Date;
@@ -876,8 +880,8 @@ export declare class PharmacieService {
         nom: string;
         actif: boolean;
         quantite: number;
-        unite: string | null;
         seuilAlerte: number;
+        unite: string | null;
     }>;
     majConsommable(id: number, dto: any): Promise<{
         createdAt: Date;
@@ -887,8 +891,8 @@ export declare class PharmacieService {
         nom: string;
         actif: boolean;
         quantite: number;
-        unite: string | null;
         seuilAlerte: number;
+        unite: string | null;
     }>;
     mouvementConsommable(id: number, dto: {
         type: string;
@@ -902,8 +906,8 @@ export declare class PharmacieService {
         nom: string;
         actif: boolean;
         quantite: number;
-        unite: string | null;
         seuilAlerte: number;
+        unite: string | null;
     }>;
     mouvementsConsommable(id: number): Promise<{
         createdAt: Date;

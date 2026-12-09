@@ -15,6 +15,7 @@ const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../prisma/prisma.service");
 const affectation_service_1 = require("../affectation/affectation.service");
 const recherche_patient_1 = require("../common/recherche-patient");
+const code_medicament_1 = require("../common/code-medicament");
 const metaResultatExterne = {
     select: {
         id: true,
@@ -562,9 +563,7 @@ let ConsultationsService = class ConsultationsService {
         if (existant)
             return existant;
         try {
-            return await this.prisma.medicament.create({
-                data: { cliniqueId, nom, forme: 'Test', uniteVente: 'BOITE' },
-            });
+            return await (0, code_medicament_1.creerMedicament)(this.prisma, { cliniqueId, nom, forme: 'Test', uniteVente: 'BOITE' });
         }
         catch {
             return this.prisma.medicament.findFirst({ where: { cliniqueId, nom } });

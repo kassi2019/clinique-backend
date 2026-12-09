@@ -13,6 +13,7 @@ import {
   PrescrireSoinDto,
 } from './dto/consultation.dto';
 import { critereNomPrenoms } from '../common/recherche-patient';
+import { creerMedicament } from '../common/code-medicament';
 
 /** Document joint à un examen hors clinique : tout sauf le contenu (chargé à la demande). */
 const metaResultatExterne = {
@@ -688,9 +689,7 @@ export class ConsultationsService {
     const existant = await this.prisma.medicament.findFirst({ where: { cliniqueId, nom } });
     if (existant) return existant;
     try {
-      return await this.prisma.medicament.create({
-        data: { cliniqueId, nom, forme: 'Test', uniteVente: 'BOITE' },
-      });
+      return await creerMedicament(this.prisma, { cliniqueId, nom, forme: 'Test', uniteVente: 'BOITE' });
     } catch {
       // Créé entre-temps par un autre poste (nom unique par clinique)
       return this.prisma.medicament.findFirst({ where: { cliniqueId, nom } });

@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { exec } from 'child_process';
 import * as fs from 'fs';
 import * as net from 'net';
@@ -7,6 +7,7 @@ import * as path from 'path';
 import { promisify } from 'util';
 import { PrismaService } from '../prisma/prisma.service';
 import { ticketConsultationValable } from '../common/ticket-consultation';
+import { apercuEtiquette, genererEtiquettes } from './etiquettes';
 
 const execAsync = promisify(exec);
 
@@ -783,6 +784,59 @@ export class ImpressionService {
     });
   }
 
+  /** Contenu d'une étiquette (nom, code, prix) et imprimante de la pharmacie. */
+  private async donneesEtiquette(medicamentId: number) {
+    const m = await this.prisma.medicament.findUnique({ where: { id: medicamentId } });
+    if (!m) throw new NotFoundException('Médicament introuvable.');
+
+    let prix: string;
+    if (m.consommable) prix = 'CONSOMMABLE';
+    else if (m.prixVente == null || Number(m.prixVente) <= 0) {
+      throw new BadRequestException("Renseignez d'abord le prix de vente de ce médicament.");
+    } else {
+      const montant = Math.round(Number(m.prixVente))
+        .toString()
+        .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      prix = m.uniteVente === 'PLAQUE' ? `${montant} F/PLAQUE` : `${montant} FCFA`;
+    }
+
+    const config = await this.getConfigPoste(m.cliniqueId, 'PHARMACIE');
+    const nom = normalizeText(
+      m.dosage && !m.nom.toUpperCase().includes(m.dosage.toUpperCase()) ? `${m.nom} ${m.dosage}` : m.nom,
+    );
+    return { medicament: m, etiquette: { nom, code: m.code, prix }, config };
+  }
+
+  /** Aperçu à l'écran d'une étiquette (imprimante non nécessaire). */
+  async apercuEtiquettesMedicament(medicamentId: number) {
+    const { medicament, etiquette, config } = await this.donneesEtiquette(medicamentId);
+    return {
+      medicamentId: medicament.id,
+      nom: medicament.nom,
+      typeImprimante: config.type,
+      ...apercuEtiquette(etiquette),
+    };
+  }
+
+  /**
+   * Étiquettes code-barres d'un médicament (code + nom + prix), 2 par rangée,
+   * sur l'imprimante de la pharmacie (rouleau thermique adhésif 80 mm).
+   */
+  async imprimerEtiquettesMedicament(medicamentId: number, quantite: number): Promise<ResultatImpression> {
+    const n = Math.floor(Number(quantite));
+    if (!(n >= 1 && n <= 200)) {
+      throw new BadRequestException("Nombre d'étiquettes : entre 1 et 200.");
+    }
+    const { medicament: m, etiquette, config } = await this.donneesEtiquette(medicamentId);
+    const contenu = genererEtiquettes(etiquette, n);
+    return this.imprimer(contenu, config, {
+      poste: 'PHARMACIE',
+      cliniqueId: m.cliniqueId,
+      libelle: `Étiquettes ${m.code} × ${n}`,
+      brut: true,
+    });
+  }
+
   /** Imprime le ticket d'un passage (données récupérées en base). */
   async imprimerTicketPassage(passageId: number): Promise<ResultatImpression> {
     const passage = await this.prisma.passage.findUnique({
@@ -827,7 +881,13 @@ export class ImpressionService {
   async imprimer(
     texte: string,
     config: ConfigImprimante,
-    infos?: { poste?: string; cliniqueId?: number; libelle?: string },
+    infos?: {
+      poste?: string;
+      cliniqueId?: number;
+      libelle?: string;
+      /** Flux binaire (images) : seul l'envoi brut ESC/POS convient. */
+      brut?: boolean;
+    },
   ): Promise<ResultatImpression> {
 
     if (config.type === 'AGENT') {
@@ -865,6 +925,13 @@ export class ImpressionService {
       };
     }
 
+    if (config.type === 'BLUETOOTH' && infos?.brut) {
+      return {
+        ok: false,
+        message: "Les étiquettes ne s'impriment pas en Bluetooth : utilisez une imprimante Windows, réseau ou l'agent.",
+      };
+    }
+
     if (config.type === 'BLUETOOTH') {
       // Retourne le contenu : le frontend l'envoie via Web Bluetooth
       return {
@@ -880,7 +947,8 @@ export class ImpressionService {
         // Réseau : flux TCP brut (port 9100)
         await this.sendRawToNetwork(
           config,
-          Buffer.from(texte + '\r\n\r\n\r\n' + CMDS.CUT_PARTIAL, 'latin1'),
+          // Étiquettes : le flux contient déjà ses coupes (pas de chute blanche en plus)
+          Buffer.from(infos?.brut ? texte : texte + '\r\n\r\n\r\n' + CMDS.CUT_PARTIAL, 'latin1'),
         );
         return {
           ok: true,
@@ -889,7 +957,7 @@ export class ImpressionService {
       }
 
       if (config.type === 'WINDOWS') {
-        await this.sendTextToWindowsPrinter(config, texte);
+        await this.sendTextToWindowsPrinter(config, texte, infos?.brut);
         return {
           ok: true,
           message: `Ticket envoyé à "${config.nom}"`,
@@ -1057,9 +1125,17 @@ export class ImpressionService {
   private async sendTextToWindowsPrinter(
     config: ConfigImprimante,
     texte: string,
+    brut = false,
   ): Promise<void> {
     const tmpFile = path.join(os.tmpdir(), `ticket_${Date.now()}.txt`);
     const errors: string[] = [];
+
+    // Flux binaire (étiquettes) : les méthodes 2 et 3 imprimeraient des caractères illisibles
+    if (brut && !config.partage) {
+      throw new Error(
+        `Aucun partage Windows configuré pour "${config.nom}" (Paramètres → Imprimantes, poste Pharmacie).`,
+      );
+    }
 
     try {
       // Méthode 1 : partage Windows (copy /b) — envoi brut + coupe ESC/POS
@@ -1075,6 +1151,7 @@ export class ImpressionService {
         } catch (err: any) {
           errors.push(`copy /b: ${err.message}`);
           this.logger.warn(`copy /b échoué: ${err.message}`);
+          if (brut) throw new Error(errors.join(' | '));
         }
       }
 

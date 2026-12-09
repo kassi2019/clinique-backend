@@ -94,11 +94,29 @@ export declare class ImpressionService {
     imprimerRecuPaiement(paiementId: number): Promise<ResultatImpression>;
     imprimerOrdonnance(consultationId: number, ordonnanceId?: number): Promise<ResultatImpression>;
     imprimerRecuPharmacie(paiementId: number): Promise<ResultatImpression>;
+    private donneesEtiquette;
+    apercuEtiquettesMedicament(medicamentId: number): Promise<{
+        largeurEtiquette: number;
+        caracteresParColonne: number;
+        interligne: number;
+        hauteurCodeBarres: number;
+        nomLignes: string[];
+        code: string;
+        prix: string;
+        barres: string;
+        largeurModule: number;
+        debutCodeBarres: number;
+        medicamentId: number;
+        nom: string;
+        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE";
+    }>;
+    imprimerEtiquettesMedicament(medicamentId: number, quantite: number): Promise<ResultatImpression>;
     imprimerTicketPassage(passageId: number): Promise<ResultatImpression>;
     imprimer(texte: string, config: ConfigImprimante, infos?: {
         poste?: string;
         cliniqueId?: number;
         libelle?: string;
+        brut?: boolean;
     }): Promise<ResultatImpression>;
     getFileAttente(poste: string, cliniqueId?: number): Promise<{
         id: number;

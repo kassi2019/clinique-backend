@@ -21,6 +21,7 @@ const path = require("path");
 const util_1 = require("util");
 const prisma_service_1 = require("../prisma/prisma.service");
 const ticket_consultation_1 = require("../common/ticket-consultation");
+const etiquettes_1 = require("./etiquettes");
 const execAsync = (0, util_1.promisify)(child_process_1.exec);
 const ESC = '\x1b';
 const GS = '\x1d';
@@ -622,6 +623,49 @@ let ImpressionService = ImpressionService_1 = class ImpressionService {
             libelle: `Reçu pharmacie ${paiement.numeroRecu}`,
         });
     }
+    async donneesEtiquette(medicamentId) {
+        const m = await this.prisma.medicament.findUnique({ where: { id: medicamentId } });
+        if (!m)
+            throw new common_1.NotFoundException('Médicament introuvable.');
+        let prix;
+        if (m.consommable)
+            prix = 'CONSOMMABLE';
+        else if (m.prixVente == null || Number(m.prixVente) <= 0) {
+            throw new common_1.BadRequestException("Renseignez d'abord le prix de vente de ce médicament.");
+        }
+        else {
+            const montant = Math.round(Number(m.prixVente))
+                .toString()
+                .replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            prix = m.uniteVente === 'PLAQUE' ? `${montant} F/PLAQUE` : `${montant} FCFA`;
+        }
+        const config = await this.getConfigPoste(m.cliniqueId, 'PHARMACIE');
+        const nom = normalizeText(m.dosage && !m.nom.toUpperCase().includes(m.dosage.toUpperCase()) ? `${m.nom} ${m.dosage}` : m.nom);
+        return { medicament: m, etiquette: { nom, code: m.code, prix }, config };
+    }
+    async apercuEtiquettesMedicament(medicamentId) {
+        const { medicament, etiquette, config } = await this.donneesEtiquette(medicamentId);
+        return {
+            medicamentId: medicament.id,
+            nom: medicament.nom,
+            typeImprimante: config.type,
+            ...(0, etiquettes_1.apercuEtiquette)(etiquette),
+        };
+    }
+    async imprimerEtiquettesMedicament(medicamentId, quantite) {
+        const n = Math.floor(Number(quantite));
+        if (!(n >= 1 && n <= 200)) {
+            throw new common_1.BadRequestException("Nombre d'étiquettes : entre 1 et 200.");
+        }
+        const { medicament: m, etiquette, config } = await this.donneesEtiquette(medicamentId);
+        const contenu = (0, etiquettes_1.genererEtiquettes)(etiquette, n);
+        return this.imprimer(contenu, config, {
+            poste: 'PHARMACIE',
+            cliniqueId: m.cliniqueId,
+            libelle: `Étiquettes ${m.code} × ${n}`,
+            brut: true,
+        });
+    }
     async imprimerTicketPassage(passageId) {
         const passage = await this.prisma.passage.findUnique({
             where: { id: passageId },
@@ -681,6 +725,12 @@ let ImpressionService = ImpressionService_1 = class ImpressionService {
                 contenu: texte,
             };
         }
+        if (config.type === 'BLUETOOTH' && infos?.brut) {
+            return {
+                ok: false,
+                message: "Les étiquettes ne s'impriment pas en Bluetooth : utilisez une imprimante Windows, réseau ou l'agent.",
+            };
+        }
         if (config.type === 'BLUETOOTH') {
             return {
                 ok: true,
@@ -691,14 +741,14 @@ let ImpressionService = ImpressionService_1 = class ImpressionService {
         }
         try {
             if (config.type === 'NETWORK') {
-                await this.sendRawToNetwork(config, Buffer.from(texte + '\r\n\r\n\r\n' + CMDS.CUT_PARTIAL, 'latin1'));
+                await this.sendRawToNetwork(config, Buffer.from(infos?.brut ? texte : texte + '\r\n\r\n\r\n' + CMDS.CUT_PARTIAL, 'latin1'));
                 return {
                     ok: true,
                     message: `Ticket envoyé à l'imprimante réseau ${config.ip}:${config.port}`,
                 };
             }
             if (config.type === 'WINDOWS') {
-                await this.sendTextToWindowsPrinter(config, texte);
+                await this.sendTextToWindowsPrinter(config, texte, infos?.brut);
                 return {
                     ok: true,
                     message: `Ticket envoyé à "${config.nom}"`,
@@ -828,9 +878,12 @@ let ImpressionService = ImpressionService_1 = class ImpressionService {
             });
         });
     }
-    async sendTextToWindowsPrinter(config, texte) {
+    async sendTextToWindowsPrinter(config, texte, brut = false) {
         const tmpFile = path.join(os.tmpdir(), `ticket_${Date.now()}.txt`);
         const errors = [];
+        if (brut && !config.partage) {
+            throw new Error(`Aucun partage Windows configuré pour "${config.nom}" (Paramètres → Imprimantes, poste Pharmacie).`);
+        }
         try {
             if (config.partage) {
                 try {
@@ -845,6 +898,8 @@ let ImpressionService = ImpressionService_1 = class ImpressionService {
                 catch (err) {
                     errors.push(`copy /b: ${err.message}`);
                     this.logger.warn(`copy /b échoué: ${err.message}`);
+                    if (brut)
+                        throw new Error(errors.join(' | '));
                 }
             }
             try {

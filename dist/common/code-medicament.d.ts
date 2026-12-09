@@ -1,0 +1,22 @@
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+export declare function codeAuto(id: number): string;
+export declare function normaliserCodeSaisi(brut: unknown, id?: number): string | null;
+export declare function erreurCodeDuplique(err: unknown): never;
+export declare function verifierCodeLibre(prisma: PrismaService, cliniqueId: number, code: string, idActuel?: number): Promise<void>;
+export declare function creerMedicament(prisma: PrismaService, data: Omit<Prisma.MedicamentUncheckedCreateInput, 'code'>, codeSaisi?: string | null): Promise<{
+    consommable: boolean;
+    createdAt: Date;
+    id: number;
+    cliniqueId: number;
+    updatedAt: Date;
+    nom: string;
+    code: string;
+    actif: boolean;
+    forme: string | null;
+    uniteVente: string;
+    dosage: string | null;
+    stock: number;
+    seuilAlerte: number;
+    prixVente: Prisma.Decimal | null;
+}>;
