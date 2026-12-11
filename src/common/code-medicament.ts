@@ -5,15 +5,19 @@ import { PrismaService } from '../prisma/prisma.service';
 /**
  * Code-barres des médicaments (étiquettes collées sur les boîtes, scan en pharmacie).
  *
- * - Code automatique : « MED » + id sur 6 chiffres (MED000123), attribué à la création.
- * - Code saisi à la main : code fabricant déjà imprimé sur la boîte (EAN…).
- *   Lettres et chiffres uniquement : c'est ce qu'une douchette tape le plus
- *   fiablement, y compris sur un clavier AZERTY.
+ * Codes NUMÉRIQUES uniquement : aucune lettre, donc aucune inversion A/Q, Z/W
+ * quand la douchette et le PC n'ont pas la même langue de clavier.
+ *
+ * - Code automatique : « 20 » + id sur 7 chiffres (200000123), attribué à la création.
+ *   9 chiffres : aucune longueur EAN/UPC standard (8, 12, 13, 14) → jamais
+ *   confondu avec un code fabricant.
+ * - Code saisi à la main : code fabricant déjà imprimé sur la boîte (EAN…),
+ *   chiffres uniquement.
  */
 
 /** Code automatique d'un médicament. */
 export function codeAuto(id: number): string {
-  return 'MED' + String(id).padStart(6, '0');
+  return '20' + String(id).padStart(7, '0');
 }
 
 /**
@@ -22,19 +26,17 @@ export function codeAuto(id: number): string {
  * `id` : médicament modifié (son propre code automatique reste accepté).
  */
 export function normaliserCodeSaisi(brut: unknown, id?: number): string | null {
-  const code = String(brut ?? '')
-    .trim()
-    .toUpperCase();
+  const code = String(brut ?? '').trim();
   if (!code) return null;
-  if (!/^[A-Z0-9]{3,30}$/.test(code)) {
+  if (!/^\d{3,30}$/.test(code)) {
     throw new BadRequestException(
-      'Code invalide : 3 à 30 caractères, lettres et chiffres uniquement (sans espace ni tiret).',
+      'Code invalide : 3 à 30 chiffres uniquement (sans lettre, espace ni tiret).',
     );
   }
-  // Les codes MEDxxxxxx sont réservés aux codes automatiques
-  if (/^MED\d+$/.test(code) && (id === undefined || code !== codeAuto(id))) {
+  // Les codes de 9 chiffres commençant par 20 sont réservés aux codes automatiques
+  if (/^20\d{7}$/.test(code) && (id === undefined || code !== codeAuto(id))) {
     throw new BadRequestException(
-      'Les codes « MED » suivis de chiffres sont réservés aux codes automatiques. Laissez le champ vide.',
+      'Les codes de 9 chiffres commençant par « 20 » sont réservés aux codes automatiques. Laissez le champ vide.',
     );
   }
   return code;

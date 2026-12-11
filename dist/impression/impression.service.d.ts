@@ -1,6 +1,7 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { EtiquetteMedicament, FormatEtiquette } from './etiquettes';
 export interface ConfigImprimante {
-    type: 'WINDOWS' | 'NETWORK' | 'BLUETOOTH' | 'AGENT' | 'NONE';
+    type: 'WINDOWS' | 'NETWORK' | 'BLUETOOTH' | 'AGENT' | 'NONE' | 'MEME_PHARMACIE';
     ip: string;
     port: number;
     nom: string;
@@ -8,6 +9,7 @@ export interface ConfigImprimante {
     largeur: number;
     autoPrint: boolean;
     bluetooth?: string;
+    formatEtiquette: FormatEtiquette;
 }
 export interface ResultatImpression {
     ok: boolean;
@@ -20,12 +22,12 @@ export declare class ImpressionService {
     private prisma;
     private readonly logger;
     constructor(prisma: PrismaService);
-    static POSTES: readonly ["TICKET", "RECU", "PHARMACIE", "ORDONNANCE", "IMAGERIE"];
+    static POSTES: readonly ["TICKET", "RECU", "PHARMACIE", "ETIQUETTE", "ORDONNANCE", "IMAGERIE"];
     static LIBELLES_POSTES: Record<string, string>;
     getConfigEnv(): ConfigImprimante;
     getConfigPoste(cliniqueId: number, poste: string): Promise<ConfigImprimante>;
     getConfigs(cliniqueId: number): Promise<{
-        poste: "TICKET" | "RECU" | "PHARMACIE" | "ORDONNANCE" | "IMAGERIE";
+        poste: "TICKET" | "RECU" | "PHARMACIE" | "ETIQUETTE" | "ORDONNANCE" | "IMAGERIE";
         libelle: string;
         config: {
             type: string;
@@ -35,6 +37,7 @@ export declare class ImpressionService {
             port: number;
             largeur: number;
             autoPrint: boolean;
+            formatEtiquette: FormatEtiquette;
         };
     }[]>;
     updateConfig(cliniqueId: number, poste: string, updates: {
@@ -45,6 +48,7 @@ export declare class ImpressionService {
         port?: number;
         largeur?: number;
         autoPrint?: boolean;
+        formatEtiquette?: unknown;
     }): Promise<{
         createdAt: Date;
         id: number;
@@ -54,14 +58,19 @@ export declare class ImpressionService {
         libelle: string;
         type: string;
         actif: boolean;
+        largeur: number;
         poste: string;
         partage: string | null;
         ip: string | null;
         port: number;
-        largeur: number;
         autoPrint: boolean;
+        formatEtiquette: string | null;
     }>;
     listWindowsPrinters(): Promise<string[]>;
+    getConfigEtiquettes(cliniqueId: number): Promise<{
+        config: ConfigImprimante;
+        poste: string;
+    }>;
     testPrinter(cliniqueId: number, poste: string): Promise<{
         ok: boolean;
         message: string;
@@ -96,20 +105,46 @@ export declare class ImpressionService {
     imprimerRecuPharmacie(paiementId: number): Promise<ResultatImpression>;
     private donneesEtiquette;
     apercuEtiquettesMedicament(medicamentId: number): Promise<{
-        largeurEtiquette: number;
-        caracteresParColonne: number;
-        interligne: number;
-        hauteurCodeBarres: number;
-        nomLignes: string[];
+        format: FormatEtiquette;
         code: string;
         prix: string;
-        barres: string;
-        largeurModule: number;
-        debutCodeBarres: number;
+        images: Record<number, string>;
+        imprimableMm: number;
+        margeTeteMm: number;
+        hauteurImageMm: number;
+        colonnesMm: number[];
+        pasMm: number;
+        avertissements: string[];
         medicamentId: number;
         nom: string;
-        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE";
+        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE" | "MEME_PHARMACIE";
     }>;
+    private static ETIQUETTE_EXEMPLE;
+    verifierFormat(f: FormatEtiquette, etiquette?: EtiquetteMedicament): {
+        format: FormatEtiquette;
+        code: string;
+        prix: string;
+        images: Record<number, string>;
+        imprimableMm: number;
+        margeTeteMm: number;
+        hauteurImageMm: number;
+        colonnesMm: number[];
+        pasMm: number;
+        avertissements: string[];
+    };
+    apercuFormatEtiquette(format: unknown): {
+        format: FormatEtiquette;
+        code: string;
+        prix: string;
+        images: Record<number, string>;
+        imprimableMm: number;
+        margeTeteMm: number;
+        hauteurImageMm: number;
+        colonnesMm: number[];
+        pasMm: number;
+        avertissements: string[];
+    };
+    imprimerEtiquetteTest(cliniqueId: number): Promise<ResultatImpression>;
     imprimerEtiquettesMedicament(medicamentId: number, quantite: number): Promise<ResultatImpression>;
     imprimerTicketPassage(passageId: number): Promise<ResultatImpression>;
     imprimer(texte: string, config: ConfigImprimante, infos?: {

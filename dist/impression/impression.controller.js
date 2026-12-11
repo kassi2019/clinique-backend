@@ -71,7 +71,14 @@ let ImpressionController = class ImpressionController {
             port: body.port != null ? Number(body.port) : undefined,
             largeur: body.largeur != null ? Number(body.largeur) : undefined,
             autoPrint: body.autoPrint,
+            formatEtiquette: body.formatEtiquette,
         });
+    }
+    apercuFormatEtiquette(body) {
+        return this.impressionService.apercuFormatEtiquette(body?.format);
+    }
+    testEtiquette(body) {
+        return this.impressionService.imprimerEtiquetteTest(Number(body.cliniqueId));
     }
     test(body) {
         return this.impressionService.testPrinter(Number(body.cliniqueId), body.poste ?? 'TICKET');
@@ -189,6 +196,24 @@ __decorate([
     __metadata("design:paramtypes", [Object]),
     __metadata("design:returntype", void 0)
 ], ImpressionController.prototype, "updateConfig", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)('ADMINISTRATEUR'),
+    (0, common_1.Post)('etiquettes/apercu-format'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], ImpressionController.prototype, "apercuFormatEtiquette", null);
+__decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
+    (0, roles_decorator_1.Roles)('ADMINISTRATEUR'),
+    (0, common_1.Post)('etiquettes/test'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], ImpressionController.prototype, "testEtiquette", null);
 __decorate([
     (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, roles_guard_1.RolesGuard),
     (0, roles_decorator_1.Roles)('ADMINISTRATEUR'),

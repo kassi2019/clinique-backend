@@ -4,7 +4,7 @@ export declare class ImpressionController {
     constructor(impressionService: ImpressionService);
     getConfig(cliniqueId?: string): Promise<{
         printers: {
-            poste: "TICKET" | "RECU" | "PHARMACIE" | "ORDONNANCE" | "IMAGERIE";
+            poste: "TICKET" | "RECU" | "PHARMACIE" | "ETIQUETTE" | "ORDONNANCE" | "IMAGERIE";
             libelle: string;
             config: {
                 type: string;
@@ -14,6 +14,7 @@ export declare class ImpressionController {
                 port: number;
                 largeur: number;
                 autoPrint: boolean;
+                formatEtiquette: import("./etiquettes").FormatEtiquette;
             };
         }[];
     }>;
@@ -84,13 +85,27 @@ export declare class ImpressionController {
         libelle: string;
         type: string;
         actif: boolean;
+        largeur: number;
         poste: string;
         partage: string | null;
         ip: string | null;
         port: number;
-        largeur: number;
         autoPrint: boolean;
+        formatEtiquette: string | null;
     }>;
+    apercuFormatEtiquette(body: any): {
+        format: import("./etiquettes").FormatEtiquette;
+        code: string;
+        prix: string;
+        images: Record<number, string>;
+        imprimableMm: number;
+        margeTeteMm: number;
+        hauteurImageMm: number;
+        colonnesMm: number[];
+        pasMm: number;
+        avertissements: string[];
+    };
+    testEtiquette(body: any): Promise<import("./impression.service").ResultatImpression>;
     test(body: any): Promise<{
         ok: boolean;
         message: string;

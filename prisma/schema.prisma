@@ -765,6 +765,7 @@ model Imprimante {
   port       Int      @default(9100)
   largeur    Int      @default(42)
   autoPrint  Boolean  @default(true)
+  formatEtiquette String? @db.NVarChar(Max) // JSON : format des étiquettes code-barres (poste PHARMACIE)
   actif      Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

@@ -53,19 +53,19 @@ export declare class MedicamentsController {
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
     }>;
     apercuEtiquettes(id: number): Promise<{
-        largeurEtiquette: number;
-        caracteresParColonne: number;
-        interligne: number;
-        hauteurCodeBarres: number;
-        nomLignes: string[];
+        format: import("../impression/etiquettes").FormatEtiquette;
         code: string;
         prix: string;
-        barres: string;
-        largeurModule: number;
-        debutCodeBarres: number;
+        images: Record<number, string>;
+        imprimableMm: number;
+        margeTeteMm: number;
+        hauteurImageMm: number;
+        colonnesMm: number[];
+        pasMm: number;
+        avertissements: string[];
         medicamentId: number;
         nom: string;
-        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE";
+        typeImprimante: "WINDOWS" | "NETWORK" | "BLUETOOTH" | "AGENT" | "NONE" | "MEME_PHARMACIE";
     }>;
     imprimerEtiquettes(id: number, dto: any): Promise<import("../impression/impression.service").ResultatImpression>;
     remove(id: number): Promise<{

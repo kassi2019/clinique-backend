@@ -133,8 +133,25 @@ export class ImpressionController {
         port: body.port != null ? Number(body.port) : undefined,
         largeur: body.largeur != null ? Number(body.largeur) : undefined,
         autoPrint: body.autoPrint,
+        formatEtiquette: body.formatEtiquette,
       },
     );
+  }
+
+  /** Aperçu d'un format d'étiquettes en cours de réglage (étiquette d'exemple). */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMINISTRATEUR')
+  @Post('etiquettes/apercu-format')
+  apercuFormatEtiquette(@Body() body: any) {
+    return this.impressionService.apercuFormatEtiquette(body?.format);
+  }
+
+  /** Imprime une rangée d'étiquettes d'exemple avec le format enregistré. */
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('ADMINISTRATEUR')
+  @Post('etiquettes/test')
+  testEtiquette(@Body() body: any) {
+    return this.impressionService.imprimerEtiquetteTest(Number(body.cliniqueId));
   }
 
   /** Teste la connexion à l'imprimante d'un poste. */

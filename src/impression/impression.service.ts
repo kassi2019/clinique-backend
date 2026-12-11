@@ -7,7 +7,14 @@ import * as path from 'path';
 import { promisify } from 'util';
 import { PrismaService } from '../prisma/prisma.service';
 import { ticketConsultationValable } from '../common/ticket-consultation';
-import { apercuEtiquette, genererEtiquettes } from './etiquettes';
+import {
+  apercuEtiquettes,
+  EtiquetteMedicament,
+  FormatEtiquette,
+  FormatEtiquetteInvalide,
+  genererEtiquettes,
+  normaliserFormat,
+} from './etiquettes';
 
 const execAsync = promisify(exec);
 
@@ -39,7 +46,8 @@ function dateEtHeure(d: Date): { date: string; heure: string } {
 }
 
 export interface ConfigImprimante {
-  type: 'WINDOWS' | 'NETWORK' | 'BLUETOOTH' | 'AGENT' | 'NONE';
+  /** MEME_PHARMACIE : poste ETIQUETTE seulement, imprime sur l'imprimante de la pharmacie. */
+  type: 'WINDOWS' | 'NETWORK' | 'BLUETOOTH' | 'AGENT' | 'NONE' | 'MEME_PHARMACIE';
   ip: string;
   port: number;
   nom: string;
@@ -47,6 +55,8 @@ export interface ConfigImprimante {
   largeur: number;
   autoPrint: boolean;
   bluetooth?: string;
+  /** Format des étiquettes code-barres (utilisé par le poste PHARMACIE). */
+  formatEtiquette: FormatEtiquette;
 }
 
 export interface ResultatImpression {
@@ -88,12 +98,13 @@ export class ImpressionService {
   // ─── Configuration (.env = valeurs par défaut, base = imprimantes par poste) ───
 
   /** Postes d'impression gérés (une imprimante paramétrable par poste). */
-  static POSTES = ['TICKET', 'RECU', 'PHARMACIE', 'ORDONNANCE', 'IMAGERIE'] as const;
+  static POSTES = ['TICKET', 'RECU', 'PHARMACIE', 'ETIQUETTE', 'ORDONNANCE', 'IMAGERIE'] as const;
 
   static LIBELLES_POSTES: Record<string, string> = {
     TICKET: 'Imprimante de tickets (accueil)',
     RECU: 'Imprimante des reçus (caisse)',
     PHARMACIE: 'Imprimante des reçus (pharmacie)',
+    ETIQUETTE: 'Imprimante des étiquettes code-barres (médicaments)',
     ORDONNANCE: 'Imprimante des ordonnances (consultation)',
     IMAGERIE: 'Imprimante du service imagerie',
   };
@@ -109,6 +120,7 @@ export class ImpressionService {
       largeur: parseInt(process.env.PRINTER_CHAR_WIDTH || '42', 10),
       autoPrint: process.env.PRINTER_AUTO_PRINT !== 'false',
       bluetooth: process.env.PRINTER_BLUETOOTH_DEVICE || '',
+      formatEtiquette: normaliserFormat(null),
     };
   }
 
@@ -118,7 +130,10 @@ export class ImpressionService {
     const row = await this.prisma.imprimante.findUnique({
       where: { cliniqueId_poste: { cliniqueId, poste } },
     });
-    if (!row) return defaut;
+    if (!row) {
+      // Pas d'imprimante d'étiquettes dédiée : celle de la pharmacie sert
+      return poste === 'ETIQUETTE' ? { ...defaut, type: 'MEME_PHARMACIE' } : defaut;
+    }
     return {
       type: (row.type as ConfigImprimante['type']) || defaut.type,
       ip: row.ip || defaut.ip,
@@ -128,6 +143,7 @@ export class ImpressionService {
       largeur: row.largeur || defaut.largeur,
       autoPrint: row.autoPrint,
       bluetooth: defaut.bluetooth,
+      formatEtiquette: normaliserFormat(row.formatEtiquette),
     };
   }
 
@@ -142,13 +158,14 @@ export class ImpressionService {
         poste,
         libelle: ImpressionService.LIBELLES_POSTES[poste],
         config: {
-          type: row?.type ?? 'WINDOWS',
+          type: row?.type ?? (poste === 'ETIQUETTE' ? 'MEME_PHARMACIE' : 'WINDOWS'),
           nom: row?.nom ?? '',
           partage: row?.partage ?? '',
           ip: row?.ip ?? '',
           port: row?.port ?? 9100,
           largeur: row?.largeur ?? 42,
           autoPrint: row?.autoPrint ?? true,
+          formatEtiquette: normaliserFormat(row?.formatEtiquette),
         },
       };
     });
@@ -166,8 +183,15 @@ export class ImpressionService {
       port?: number;
       largeur?: number;
       autoPrint?: boolean;
+      formatEtiquette?: unknown;
     },
   ) {
+    let formatEtiquette: string | undefined;
+    if (updates.formatEtiquette != null) {
+      const f = normaliserFormat(updates.formatEtiquette);
+      this.verifierFormat(f); // refuse un format impossible (étiquettes plus larges que le rouleau…)
+      formatEtiquette = JSON.stringify(f);
+    }
     return this.prisma.imprimante.upsert({
       where: { cliniqueId_poste: { cliniqueId, poste } },
       update: {
@@ -178,6 +202,7 @@ export class ImpressionService {
         port: updates.port,
         largeur: updates.largeur,
         autoPrint: updates.autoPrint,
+        formatEtiquette,
       },
       create: {
         cliniqueId,
@@ -190,6 +215,7 @@ export class ImpressionService {
         port: updates.port ?? 9100,
         largeur: updates.largeur ?? 42,
         autoPrint: updates.autoPrint ?? true,
+        formatEtiquette,
       },
     });
   }
@@ -211,11 +237,30 @@ export class ImpressionService {
     }
   }
 
+  /**
+   * Imprimante des étiquettes : la sienne si elle est paramétrée, sinon celle de
+   * la pharmacie (le format des étiquettes reste celui du poste ETIQUETTE).
+   * `poste` = file d'attente à utiliser (agent du PC qui imprime).
+   */
+  async getConfigEtiquettes(cliniqueId: number): Promise<{ config: ConfigImprimante; poste: string }> {
+    const propre = await this.getConfigPoste(cliniqueId, 'ETIQUETTE');
+    if (propre.type !== 'MEME_PHARMACIE') return { config: propre, poste: 'ETIQUETTE' };
+    const pharmacie = await this.getConfigPoste(cliniqueId, 'PHARMACIE');
+    return { config: { ...pharmacie, formatEtiquette: propre.formatEtiquette }, poste: 'PHARMACIE' };
+  }
+
   /** Teste la connexion à l'imprimante d'un poste. */
   async testPrinter(
     cliniqueId: number,
     poste: string,
   ): Promise<{ ok: boolean; message: string; debug?: string }> {
+    if (poste === 'ETIQUETTE') {
+      const cible = await this.getConfigEtiquettes(cliniqueId);
+      if (cible.poste !== 'ETIQUETTE') {
+        const r = await this.testPrinter(cliniqueId, cible.poste);
+        return { ...r, message: `Imprimante de la pharmacie (utilisée pour les étiquettes) : ${r.message}` };
+      }
+    }
     const config = await this.getConfigPoste(cliniqueId, poste);
 
     if (config.type === 'NONE') {
@@ -800,11 +845,11 @@ export class ImpressionService {
       prix = m.uniteVente === 'PLAQUE' ? `${montant} F/PLAQUE` : `${montant} FCFA`;
     }
 
-    const config = await this.getConfigPoste(m.cliniqueId, 'PHARMACIE');
+    const { config, poste } = await this.getConfigEtiquettes(m.cliniqueId);
     const nom = normalizeText(
       m.dosage && !m.nom.toUpperCase().includes(m.dosage.toUpperCase()) ? `${m.nom} ${m.dosage}` : m.nom,
     );
-    return { medicament: m, etiquette: { nom, code: m.code, prix }, config };
+    return { medicament: m, etiquette: { nom, code: m.code, prix }, config, poste };
   }
 
   /** Aperçu à l'écran d'une étiquette (imprimante non nécessaire). */
@@ -814,23 +859,62 @@ export class ImpressionService {
       medicamentId: medicament.id,
       nom: medicament.nom,
       typeImprimante: config.type,
-      ...apercuEtiquette(etiquette),
+      ...this.verifierFormat(config.formatEtiquette, etiquette),
     };
   }
 
+  /** Étiquette d'exemple pour régler le format (écran Paramètres). */
+  private static ETIQUETTE_EXEMPLE: EtiquetteMedicament = {
+    nom: 'PARACETAMOL 500MG COMPRIME',
+    code: '200000123',
+    prix: '1 500 FCFA',
+  };
+
   /**
-   * Étiquettes code-barres d'un médicament (code + nom + prix), 2 par rangée,
-   * sur l'imprimante de la pharmacie (rouleau thermique adhésif 80 mm).
+   * Calcule l'aperçu d'un format (erreur 400 lisible s'il est impossible).
+   * Sans étiquette : exemple de réglage.
+   */
+  verifierFormat(f: FormatEtiquette, etiquette = ImpressionService.ETIQUETTE_EXEMPLE) {
+    try {
+      return apercuEtiquettes(etiquette, f);
+    } catch (err) {
+      if (err instanceof FormatEtiquetteInvalide) throw new BadRequestException(err.message);
+      throw err;
+    }
+  }
+
+  /** Aperçu d'un format en cours de réglage (pas encore enregistré). */
+  apercuFormatEtiquette(format: unknown) {
+    return this.verifierFormat(normaliserFormat(format));
+  }
+
+  /** Imprime une rangée d'étiquettes d'exemple avec le format enregistré (réglage sur le vrai rouleau). */
+  async imprimerEtiquetteTest(cliniqueId: number): Promise<ResultatImpression> {
+    const { config, poste } = await this.getConfigEtiquettes(cliniqueId);
+    const f = config.formatEtiquette;
+    this.verifierFormat(f);
+    return this.imprimer(genererEtiquettes(ImpressionService.ETIQUETTE_EXEMPLE, f.parRangee, f), config, {
+      poste,
+      cliniqueId,
+      libelle: "Étiquette de test (réglage du format)",
+      brut: true,
+    });
+  }
+
+  /**
+   * Étiquettes code-barres d'un médicament (code + nom + prix) sur l'imprimante des
+   * étiquettes (ou de la pharmacie), au format réglé dans Paramètres.
    */
   async imprimerEtiquettesMedicament(medicamentId: number, quantite: number): Promise<ResultatImpression> {
     const n = Math.floor(Number(quantite));
     if (!(n >= 1 && n <= 200)) {
       throw new BadRequestException("Nombre d'étiquettes : entre 1 et 200.");
     }
-    const { medicament: m, etiquette, config } = await this.donneesEtiquette(medicamentId);
-    const contenu = genererEtiquettes(etiquette, n);
+    const { medicament: m, etiquette, config, poste } = await this.donneesEtiquette(medicamentId);
+    this.verifierFormat(config.formatEtiquette, etiquette);
+    const contenu = genererEtiquettes(etiquette, n, config.formatEtiquette);
     return this.imprimer(contenu, config, {
-      poste: 'PHARMACIE',
+      poste,
       cliniqueId: m.cliniqueId,
       libelle: `Étiquettes ${m.code} × ${n}`,
       brut: true,
@@ -1032,7 +1116,7 @@ export class ImpressionService {
 
   // ─── Agents d'impression (postes gérés par chaque PC) ────────────
 
-  private static readonly POSTES_AGENT = ['TICKET', 'RECU', 'PHARMACIE', 'ORDONNANCE', 'IMAGERIE'];
+  private static readonly POSTES_AGENT = ['TICKET', 'RECU', 'PHARMACIE', 'ETIQUETTE', 'ORDONNANCE', 'IMAGERIE'];
 
   private normaliserPostes(postes: unknown): string[] {
     if (!Array.isArray(postes)) return [];

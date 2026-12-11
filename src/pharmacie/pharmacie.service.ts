@@ -1084,7 +1084,11 @@ export class PharmacieService {
   async stocks(cliniqueId: number, search?: string) {
     const where: any = { cliniqueId };
     if (search) {
-      where.OR = [{ nom: { contains: search } }, { dosage: { contains: search } }];
+      where.OR = [
+        { nom: { contains: search } },
+        { dosage: { contains: search } },
+        { code: { contains: search } }, // scan à la douchette
+      ];
     }
     const medicaments = await this.prisma.medicament.findMany({
       where,

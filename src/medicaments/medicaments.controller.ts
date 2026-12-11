@@ -58,7 +58,7 @@ export class MedicamentsController {
         uniteVente: dto.uniteVente ?? 'BOITE',
         consommable: dto.consommable === true || dto.consommable === 'true',
       },
-      // Vide → code automatique MED000123 ; sinon code fabricant saisi
+      // Vide → code automatique 200000123 ; sinon code fabricant saisi
       normaliserCodeSaisi(dto.code),
     );
   }
