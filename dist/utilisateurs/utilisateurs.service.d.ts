@@ -41,6 +41,7 @@ export declare class UtilisateursService {
             updatedAt: Date;
             disponibilite: string;
             derniereActivite: Date | null;
+            sessionsRevoqueesLe: Date | null;
         })[];
         total: number;
         page: number;
@@ -80,6 +81,7 @@ export declare class UtilisateursService {
         updatedAt: Date;
         disponibilite: string;
         derniereActivite: Date | null;
+        sessionsRevoqueesLe: Date | null;
     }>;
     create(dto: CreateUtilisateurDto): Promise<{
         personnel: {
@@ -114,6 +116,7 @@ export declare class UtilisateursService {
         updatedAt: Date;
         disponibilite: string;
         derniereActivite: Date | null;
+        sessionsRevoqueesLe: Date | null;
     }>;
     update(id: number, dto: UpdateUtilisateurDto): Promise<{
         personnel: {
@@ -148,6 +151,7 @@ export declare class UtilisateursService {
         updatedAt: Date;
         disponibilite: string;
         derniereActivite: Date | null;
+        sessionsRevoqueesLe: Date | null;
     }>;
     private verifierOnglets;
     resetMotDePasse(id: number, motDePasse: string): Promise<{
@@ -183,6 +187,7 @@ export declare class UtilisateursService {
         updatedAt: Date;
         disponibilite: string;
         derniereActivite: Date | null;
+        sessionsRevoqueesLe: Date | null;
     }>;
     remove(id: number): Promise<{
         personnel: {
@@ -217,5 +222,6 @@ export declare class UtilisateursService {
         updatedAt: Date;
         disponibilite: string;
         derniereActivite: Date | null;
+        sessionsRevoqueesLe: Date | null;
     }>;
 }

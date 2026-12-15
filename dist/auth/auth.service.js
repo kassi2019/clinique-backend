@@ -15,16 +15,18 @@ const jwt_1 = require("@nestjs/jwt");
 const bcrypt = require("bcryptjs");
 const prisma_service_1 = require("../prisma/prisma.service");
 const affectation_service_1 = require("../affectation/affectation.service");
+const garde_pharmacie_service_1 = require("../garde-pharmacie/garde-pharmacie.service");
 const includeUtilisateur = {
     personnel: { include: { service: true, clinique: true } },
     role: { include: { habilitations: { include: { module: true } } } },
     onglets: { select: { onglet: true } },
 };
 let AuthService = class AuthService {
-    constructor(prisma, jwt, affectationService) {
+    constructor(prisma, jwt, affectationService, gardeService) {
         this.prisma = prisma;
         this.jwt = jwt;
         this.affectationService = affectationService;
+        this.gardeService = gardeService;
     }
     buildUser(u) {
         return {
@@ -61,7 +63,7 @@ let AuthService = class AuthService {
             },
         };
     }
-    async login(matricule, motDePasse) {
+    async login(matricule, motDePasse, forcerDeconnexion = false) {
         const utilisateur = await this.prisma.utilisateur.findUnique({
             where: { matricule },
             include: includeUtilisateur,
@@ -73,6 +75,7 @@ let AuthService = class AuthService {
         if (!motDePasseValide) {
             throw new common_1.UnauthorizedException('Matricule ou mot de passe incorrect.');
         }
+        const garde = await this.gardeService.ouvrir(utilisateur, forcerDeconnexion);
         const estMedecin = utilisateur.role.code === 'MEDECIN';
         const enService = estMedecin &&
             (await this.prisma.serviceAgent.count({
@@ -105,6 +108,7 @@ let AuthService = class AuthService {
         return {
             access_token: await this.jwt.signAsync(payload),
             user: this.buildUser(utilisateur),
+            gardePharmacie: garde ? { id: garde.id, statut: garde.statut } : null,
         };
     }
     async me(userId) {
@@ -138,6 +142,7 @@ exports.AuthService = AuthService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
         jwt_1.JwtService,
-        affectation_service_1.AffectationService])
+        affectation_service_1.AffectationService,
+        garde_pharmacie_service_1.GardePharmacieService])
 ], AuthService);
 //# sourceMappingURL=auth.service.js.map

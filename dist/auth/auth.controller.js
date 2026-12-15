@@ -25,7 +25,7 @@ let AuthController = class AuthController {
         this.prisma = prisma;
     }
     login(dto) {
-        return this.authService.login(dto.matricule, dto.motDePasse);
+        return this.authService.login(dto.matricule, dto.motDePasse, dto.forcerDeconnexion === true);
     }
     me(req) {
         return this.authService.me(req.user.id);

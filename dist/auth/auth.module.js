@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const jwt_1 = require("@nestjs/jwt");
 const passport_1 = require("@nestjs/passport");
 const affectation_module_1 = require("../affectation/affectation.module");
+const garde_pharmacie_module_1 = require("../garde-pharmacie/garde-pharmacie.module");
 const auth_controller_1 = require("./auth.controller");
 const auth_service_1 = require("./auth.service");
 const jwt_strategy_1 = require("./jwt.strategy");
@@ -27,6 +28,7 @@ exports.AuthModule = AuthModule = __decorate([
                 signOptions: { expiresIn: '12h' },
             }),
             affectation_module_1.AffectationModule,
+            garde_pharmacie_module_1.GardePharmacieModule,
         ],
         controllers: [auth_controller_1.AuthController],
         providers: [auth_service_1.AuthService, jwt_strategy_1.JwtStrategy],

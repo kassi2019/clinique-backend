@@ -10,6 +10,7 @@ import { CaisseModule } from './caisse/caisse.module';
 import { ConsultationsModule } from './consultations/consultations.module';
 import { MedicamentsModule } from './medicaments/medicaments.module';
 import { PharmacieModule } from './pharmacie/pharmacie.module';
+import { GardePharmacieModule } from './garde-pharmacie/garde-pharmacie.module';
 import { AuthModule } from './auth/auth.module';
 import { AssurancesModule } from './assurances/assurances.module';
 import { CliniquesModule } from './cliniques/cliniques.module';
@@ -44,6 +45,7 @@ import { ReferencesModule } from './references/references.module';
     ConsultationsModule,
     MedicamentsModule,
     PharmacieModule,
+    GardePharmacieModule,
     LaboratoireModule,
     ImagerieModule,
     HospitalisationModule,

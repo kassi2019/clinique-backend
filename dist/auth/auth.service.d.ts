@@ -1,13 +1,15 @@
 import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { AffectationService } from '../affectation/affectation.service';
+import { GardePharmacieService } from '../garde-pharmacie/garde-pharmacie.service';
 export declare class AuthService {
     private prisma;
     private jwt;
     private affectationService;
-    constructor(prisma: PrismaService, jwt: JwtService, affectationService: AffectationService);
+    private gardeService;
+    constructor(prisma: PrismaService, jwt: JwtService, affectationService: AffectationService, gardeService: GardePharmacieService);
     private buildUser;
-    login(matricule: string, motDePasse: string): Promise<{
+    login(matricule: string, motDePasse: string, forcerDeconnexion?: boolean): Promise<{
         access_token: string;
         user: {
             id: number;
@@ -42,6 +44,10 @@ export declare class AuthService {
                 code: string;
                 nom: string;
             };
+        };
+        gardePharmacie: {
+            id: number;
+            statut: string;
         };
     }>;
     me(userId: number): Promise<{

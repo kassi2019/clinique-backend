@@ -16,10 +16,12 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { OrdonnanceExterneDto, PharmacieService } from './pharmacie.service';
 import { utilisateurFiltre } from '../common/filtre-periode';
+import { GardePharmacieGuard } from '../garde-pharmacie/garde-pharmacie.guard';
 
 // Droits par onglet : @Onglet(...) sur les routes propres à un onglet ; les lectures
 // partagées (stocks, alertes, péremptions…) restent ouvertes au module.
-@UseGuards(JwtAuthGuard, OngletGuard)
+// GardePharmacieGuard : toute écriture exige une garde prise (reprise validée), sauf administrateur.
+@UseGuards(JwtAuthGuard, OngletGuard, GardePharmacieGuard)
 @Controller('pharmacie')
 export class PharmacieController {
   constructor(private pharmacieService: PharmacieService) {}

@@ -21,6 +21,7 @@ const roles_decorator_1 = require("../auth/roles.decorator");
 const roles_guard_1 = require("../auth/roles.guard");
 const pharmacie_service_1 = require("./pharmacie.service");
 const filtre_periode_1 = require("../common/filtre-periode");
+const garde_pharmacie_guard_1 = require("../garde-pharmacie/garde-pharmacie.guard");
 let PharmacieController = class PharmacieController {
     constructor(pharmacieService) {
         this.pharmacieService = pharmacieService;
@@ -577,7 +578,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], PharmacieController.prototype, "mouvementsConsommable", null);
 exports.PharmacieController = PharmacieController = __decorate([
-    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, onglet_guard_1.OngletGuard),
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard, onglet_guard_1.OngletGuard, garde_pharmacie_guard_1.GardePharmacieGuard),
     (0, common_1.Controller)('pharmacie'),
     __metadata("design:paramtypes", [pharmacie_service_1.PharmacieService])
 ], PharmacieController);

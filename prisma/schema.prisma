@@ -1143,6 +1143,11 @@ model Utilisateur {
   disponibilite              String                   @default("INDISPONIBLE") // DISPONIBLE / INDISPONIBLE (médecins)
   derniereActivite           DateTime? // signal de vie : le poste du médecin est allumé (heartbeat)
   onglets                    UtilisateurOnglet[]
+  // Déconnexion forcée (passation de garde pharmacie) : les jetons émis avant cette date sont refusés
+  sessionsRevoqueesLe        DateTime?
+  gardesPharmacie            GardePharmacie[]         @relation("GardesTitulaire")
+  gardesCloturees            GardePharmacie[]         @relation("GardesClotureePar")
+  gardesReprises             GardePharmacie[]         @relation("GardesReprisePar")
 
   @@map("utilisateurs")
 }
@@ -2067,4 +2072,63 @@ model LibellePaie {
   updatedAt DateTime @updatedAt
 
   @@map("libelles_paie")
+}
+
+// ---------- Garde et passation de la pharmacie ----------
+// Une garde = un compte utilisateur soumis (module Pharmacie, hors administrateur).
+// Un seul titulaire à la fois. À la clôture, le stock est photographié (LigneGardePharmacie,
+// non modifiable) ; l'utilisateur suivant fait la reprise (comptage + écarts) avant de vendre.
+// La passation ne modifie jamais le stock : l'ajustement se fait dans l'onglet Inventaire.
+model GardePharmacie {
+  id                 Int       @id @default(autoincrement())
+  cliniqueId         Int
+  utilisateurId      Int // titulaire de la garde
+  statut             String    @default("REPRISE") @db.NVarChar(20) // REPRISE / EN_COURS / CLOTUREE
+  debut              DateTime  @default(now()) // ouverture (connexion)
+  priseLe            DateTime? // reprise validée : début des ventes
+  gardePrecedenteId  Int? // garde reçue en passation
+  // Clôture (photo du stock)
+  clotureLe          DateTime?
+  clotureMode        String?   @db.NVarChar(20) // MANUELLE / AUTOMATIQUE (« clôture non faite »)
+  clotureParId       Int? // AUTOMATIQUE : utilisateur entrant qui a déconnecté le titulaire
+  recap              String?   @db.NVarChar(Max) // JSON : récapitulatif de la garde figé à la clôture
+  // Passation (reprise par l'utilisateur suivant)
+  passationStatut    String?   @db.NVarChar(20) // A_FAIRE / VALIDEE
+  repriseParId       Int?
+  repriseLe          DateTime?
+  nbEcarts           Int       @default(0)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  titulaire  Utilisateur          @relation("GardesTitulaire", fields: [utilisateurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cloturePar Utilisateur?         @relation("GardesClotureePar", fields: [clotureParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reprisePar Utilisateur?         @relation("GardesReprisePar", fields: [repriseParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lignes     LigneGardePharmacie[]
+
+  @@index([cliniqueId, statut])
+  @@index([utilisateurId, statut])
+  @@map("gardes_pharmacie")
+}
+
+// Photo du stock à la clôture (une ligne par lot) + comptage de l'utilisateur suivant.
+model LigneGardePharmacie {
+  id             Int       @id @default(autoincrement())
+  gardeId        Int
+  ordre          Int       @default(0)
+  medicamentId   Int
+  lotId          Int?
+  medicamentNom  String    @db.NVarChar(200)
+  forme          String?   @db.NVarChar(100)
+  dosage         String?   @db.NVarChar(100)
+  numeroLot      String?   @db.NVarChar(100) // null = stock sans lot
+  datePeremption DateTime? @db.Date
+  stockSysteme   Int
+  stockVerifie   Int? // saisi à la reprise (null = conforme)
+  ecart          Int       @default(0) // stockVerifie - stockSysteme
+  observation    String?   @db.NVarChar(500)
+
+  garde GardePharmacie @relation(fields: [gardeId], references: [id], onDelete: Cascade)
+
+  @@index([gardeId])
+  @@map("lignes_garde_pharmacie")
 }

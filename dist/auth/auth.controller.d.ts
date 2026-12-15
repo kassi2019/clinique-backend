@@ -42,6 +42,10 @@ export declare class AuthController {
                 nom: string;
             };
         };
+        gardePharmacie: {
+            id: number;
+            statut: string;
+        };
     }>;
     me(req: any): Promise<{
         id: number;

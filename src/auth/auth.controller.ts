@@ -14,7 +14,7 @@ export class AuthController {
 
   @Post('login')
   login(@Body() dto: LoginDto) {
-    return this.authService.login(dto.matricule, dto.motDePasse);
+    return this.authService.login(dto.matricule, dto.motDePasse, dto.forcerDeconnexion === true);
   }
 
   /** Profil complet de l'utilisateur connecté (vérifie le token). */

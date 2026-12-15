@@ -13,21 +13,32 @@ exports.JwtStrategy = void 0;
 const common_1 = require("@nestjs/common");
 const passport_1 = require("@nestjs/passport");
 const passport_jwt_1 = require("passport-jwt");
+const prisma_service_1 = require("../prisma/prisma.service");
 let JwtStrategy = class JwtStrategy extends (0, passport_1.PassportStrategy)(passport_jwt_1.Strategy) {
-    constructor() {
+    constructor(prisma) {
         super({
             jwtFromRequest: passport_jwt_1.ExtractJwt.fromAuthHeaderAsBearerToken(),
             ignoreExpiration: false,
             secretOrKey: process.env.JWT_SECRET ?? 'clinique-dev-secret-2026-change-me',
         });
+        this.prisma = prisma;
     }
     async validate(payload) {
+        const u = await this.prisma.utilisateur.findUnique({
+            where: { id: payload.sub },
+            select: { sessionsRevoqueesLe: true },
+        });
+        if (!u)
+            throw new common_1.UnauthorizedException();
+        if (u.sessionsRevoqueesLe && payload.iat && (payload.iat + 1) * 1000 <= u.sessionsRevoqueesLe.getTime()) {
+            throw new common_1.UnauthorizedException('Session fermée : un autre utilisateur a pris la garde de la pharmacie.');
+        }
         return { id: payload.sub, matricule: payload.matricule, role: payload.role };
     }
 };
 exports.JwtStrategy = JwtStrategy;
 exports.JwtStrategy = JwtStrategy = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], JwtStrategy);
 //# sourceMappingURL=jwt.strategy.js.map

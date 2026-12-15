@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AffectationService } from '../affectation/affectation.service';
+import { GardePharmacieService } from '../garde-pharmacie/garde-pharmacie.service';
 
 const includeUtilisateur = {
   personnel: { include: { service: true, clinique: true } },
@@ -16,6 +17,7 @@ export class AuthService {
     private prisma: PrismaService,
     private jwt: JwtService,
     private affectationService: AffectationService,
+    private gardeService: GardePharmacieService,
   ) {}
 
   /**
@@ -90,7 +92,7 @@ export class AuthService {
    * Le matricule permet de retrouver le Personnel, puis de vérifier qu'un
    * compte Utilisateur actif lui est associé.
    */
-  async login(matricule: string, motDePasse: string) {
+  async login(matricule: string, motDePasse: string, forcerDeconnexion = false) {
     const utilisateur = await this.prisma.utilisateur.findUnique({
       where: { matricule },
       include: includeUtilisateur,
@@ -107,6 +109,11 @@ export class AuthService {
     if (!motDePasseValide) {
       throw new UnauthorizedException('Matricule ou mot de passe incorrect.');
     }
+
+    // Pharmacie : un seul utilisateur en garde à la fois (administrateur exempté).
+    // Si un autre n'a pas clôturé, la connexion est refusée (409) tant qu'elle n'est pas
+    // confirmée ; confirmée, l'autre est déconnecté et sa garde clôturée automatiquement.
+    const garde = await this.gardeService.ouvrir(utilisateur, forcerDeconnexion);
 
     // Un médecin n'est Disponible que pendant son service (pointage) :
     // à la connexion, il le redevient seulement s'il a déjà un service en cours.
@@ -150,6 +157,7 @@ export class AuthService {
     return {
       access_token: await this.jwt.signAsync(payload),
       user: this.buildUser(utilisateur),
+      gardePharmacie: garde ? { id: garde.id, statut: garde.statut } : null,
     };
   }
 

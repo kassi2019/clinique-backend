@@ -17,10 +17,10 @@ export declare class RolesService {
                 };
             } & {
                 roleId: number;
+                moduleId: number;
                 lecture: boolean;
                 ecriture: boolean;
                 validation: boolean;
-                moduleId: number;
             })[];
         } & {
             createdAt: Date;
@@ -46,10 +46,10 @@ export declare class RolesService {
             };
         } & {
             roleId: number;
+            moduleId: number;
             lecture: boolean;
             ecriture: boolean;
             validation: boolean;
-            moduleId: number;
         })[];
     } & {
         createdAt: Date;
@@ -70,10 +70,10 @@ export declare class RolesService {
             };
         } & {
             roleId: number;
+            moduleId: number;
             lecture: boolean;
             ecriture: boolean;
             validation: boolean;
-            moduleId: number;
         })[];
     } & {
         createdAt: Date;
@@ -94,10 +94,10 @@ export declare class RolesService {
             };
         } & {
             roleId: number;
+            moduleId: number;
             lecture: boolean;
             ecriture: boolean;
             validation: boolean;
-            moduleId: number;
         })[];
     } & {
         createdAt: Date;
@@ -118,10 +118,10 @@ export declare class RolesService {
             };
         } & {
             roleId: number;
+            moduleId: number;
             lecture: boolean;
             ecriture: boolean;
             validation: boolean;
-            moduleId: number;
         })[];
     } & {
         createdAt: Date;

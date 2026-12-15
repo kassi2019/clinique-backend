@@ -10,6 +10,7 @@ exports.PharmacieModule = void 0;
 const common_1 = require("@nestjs/common");
 const accueil_module_1 = require("../accueil/accueil.module");
 const impression_module_1 = require("../impression/impression.module");
+const garde_pharmacie_module_1 = require("../garde-pharmacie/garde-pharmacie.module");
 const pharmacie_controller_1 = require("./pharmacie.controller");
 const pharmacie_service_1 = require("./pharmacie.service");
 const taches_seuils_service_1 = require("./taches-seuils.service");
@@ -18,7 +19,7 @@ let PharmacieModule = class PharmacieModule {
 exports.PharmacieModule = PharmacieModule;
 exports.PharmacieModule = PharmacieModule = __decorate([
     (0, common_1.Module)({
-        imports: [impression_module_1.ImpressionModule, accueil_module_1.AccueilModule],
+        imports: [impression_module_1.ImpressionModule, accueil_module_1.AccueilModule, garde_pharmacie_module_1.GardePharmacieModule],
         controllers: [pharmacie_controller_1.PharmacieController],
         providers: [pharmacie_service_1.PharmacieService, taches_seuils_service_1.TachesSeuilsService],
         exports: [pharmacie_service_1.PharmacieService],

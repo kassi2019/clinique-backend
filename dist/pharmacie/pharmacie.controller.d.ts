@@ -795,8 +795,8 @@ export declare class PharmacieController {
         id: number;
         updatedAt: Date;
         medicamentId: number;
-        datePeremption: Date;
         numeroLot: string;
+        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
@@ -859,8 +859,8 @@ export declare class PharmacieController {
         id: number;
         updatedAt: Date;
         medicamentId: number;
-        datePeremption: Date;
         numeroLot: string;
+        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
@@ -877,8 +877,8 @@ export declare class PharmacieController {
         id: number;
         updatedAt: Date;
         medicamentId: number;
-        datePeremption: Date;
         numeroLot: string;
+        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
@@ -967,9 +967,9 @@ export declare class PharmacieController {
         quantite: number;
         reference: string | null;
         commentaire: string | null;
+        lotId: number | null;
         stockAvant: number | null;
         stockApres: number | null;
-        lotId: number | null;
     }[]>;
     alertes(cliniqueId?: number): Promise<{
         stockBas: {
@@ -1039,8 +1039,8 @@ export declare class PharmacieController {
         id: number;
         updatedAt: Date;
         medicamentId: number;
-        datePeremption: Date;
         numeroLot: string;
+        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
@@ -1057,8 +1057,8 @@ export declare class PharmacieController {
         id: number;
         updatedAt: Date;
         medicamentId: number;
-        datePeremption: Date;
         numeroLot: string;
+        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
@@ -1073,8 +1073,8 @@ export declare class PharmacieController {
             dosage: string;
         };
         lot: {
-            datePeremption: Date;
             numeroLot: string;
+            datePeremption: Date;
             prixAchat: import("@prisma/client/runtime/library").Decimal;
         };
         utilisateur: {
@@ -1093,9 +1093,9 @@ export declare class PharmacieController {
         quantite: number;
         reference: string | null;
         commentaire: string | null;
+        lotId: number | null;
         stockAvant: number | null;
         stockApres: number | null;
-        lotId: number | null;
     })[]>;
     pointsFinanciers(cliniqueId?: number, debut?: string, fin?: string, heureDebut?: string, heureFin?: string): Promise<{
         periode: {

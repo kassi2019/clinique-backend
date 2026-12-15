@@ -19,6 +19,7 @@ const caisse_module_1 = require("./caisse/caisse.module");
 const consultations_module_1 = require("./consultations/consultations.module");
 const medicaments_module_1 = require("./medicaments/medicaments.module");
 const pharmacie_module_1 = require("./pharmacie/pharmacie.module");
+const garde_pharmacie_module_1 = require("./garde-pharmacie/garde-pharmacie.module");
 const auth_module_1 = require("./auth/auth.module");
 const assurances_module_1 = require("./assurances/assurances.module");
 const cliniques_module_1 = require("./cliniques/cliniques.module");
@@ -56,6 +57,7 @@ exports.AppModule = AppModule = __decorate([
             consultations_module_1.ConsultationsModule,
             medicaments_module_1.MedicamentsModule,
             pharmacie_module_1.PharmacieModule,
+            garde_pharmacie_module_1.GardePharmacieModule,
             laboratoire_module_1.LaboratoireModule,
             imagerie_module_1.ImagerieModule,
             hospitalisation_module_1.HospitalisationModule,
