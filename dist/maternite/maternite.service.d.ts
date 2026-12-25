@@ -970,12 +970,12 @@ export declare class MaterniteService {
                     posologie: string | null;
                     createdAt: Date;
                     id: number;
+                    medicamentId: number | null;
+                    forme: string | null;
                     consultationId: number;
                     ordonnanceId: number | null;
-                    medicamentId: number | null;
                     medicamentNom: string;
                     prixUnitaire: import("@prisma/client/runtime/library").Decimal | null;
-                    forme: string | null;
                     quantite: string | null;
                     duree: string | null;
                 }[];
@@ -1086,6 +1086,7 @@ export declare class MaterniteService {
                     code: string;
                     type: string;
                     actif: boolean;
+                    medicamentId: number | null;
                 };
             } & {
                 createdAt: Date;

@@ -45,6 +45,10 @@ export class CreatePrestationDto {
   @IsOptional()
   @IsBoolean()
   actif?: boolean;
+  /** Produit de la pharmacie vendu par cette prestation (carnets...) ; null = aucun. */
+  @IsOptional()
+  @IsInt()
+  medicamentId?: number | null;
 }
 
 export class UpdatePrestationDto {
@@ -76,4 +80,8 @@ export class UpdatePrestationDto {
   @IsOptional()
   @IsBoolean()
   actif?: boolean;
+  /** Produit de la pharmacie vendu par cette prestation (carnets...) ; null = aucun. */
+  @IsOptional()
+  @IsInt()
+  medicamentId?: number | null;
 }

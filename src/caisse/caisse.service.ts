@@ -12,6 +12,11 @@ import { AssurancesService } from '../assurances/assurances.service';
 import { EncaisserDto } from './dto/encaisser.dto';
 import { critereNomPrenoms } from '../common/recherche-patient';
 import { ticketConsultationValable } from '../common/ticket-consultation';
+import {
+  rendreStockPrestations,
+  sortirStockPrestations,
+  verifierStockPrestations,
+} from '../common/stock-prestations';
 
 const formatMontant = (x: any) => Number(x);
 
@@ -304,6 +309,10 @@ export class CaisseService {
       );
     }
 
+    // Produits de la pharmacie vendus à la caisse (carnets...) : stock vérifié
+    // avant d'enregistrer quoi que ce soit.
+    await verifierStockPrestations(this.prisma, lignes);
+
     // Numéro de reçu unique par clinique : R<année>-<séquence>
     const annee = new Date().getFullYear();
     const nb = await this.prisma.paiement.count({
@@ -329,6 +338,14 @@ export class CaisseService {
       where: { id: { in: lignes.map((l) => l.id) } },
       data: { statut: 'PAYEE', paiementId: paiement.id, creditId: null },
     });
+
+    // Sortie du stock pharmacie (une ligne déjà sortie au crédit n'est pas ressortie)
+    await sortirStockPrestations(
+      this.prisma,
+      lignes,
+      utilisateurId,
+      `${numeroRecu} — ${passage.numeroOrdre}`,
+    );
 
     // Soldé automatique des tickets de crédit entièrement réglés
     const ticketsIds = [...new Set(lignes.map((l) => l.creditId).filter(Boolean))] as number[];
@@ -531,7 +548,7 @@ export class CaisseService {
     return { data, total, page, perPage, totalPages: Math.ceil(total / perPage) };
   }
 
-  async annulerPaiement(paiementId: number, motif: string) {
+  async annulerPaiement(paiementId: number, motif: string, utilisateurId?: number) {
     const paiement = await this.prisma.paiement.findUnique({
       where: { id: paiementId },
     });
@@ -548,10 +565,22 @@ export class CaisseService {
         dateAnnulation: new Date(),
       },
     });
+    const lignesAnnulees = await this.prisma.passagePrestation.findMany({
+      where: { paiementId },
+      select: { id: true },
+    });
     await this.prisma.passagePrestation.updateMany({
       where: { paiementId },
       data: { statut: 'EN_ATTENTE', paiementId: null },
     });
+
+    // Produits de la pharmacie (carnets...) : retour en stock
+    await rendreStockPrestations(
+      this.prisma,
+      lignesAnnulees.map((l) => l.id),
+      utilisateurId ?? null,
+      `Annulation ${paiement.numeroRecu}`,
+    );
 
     // Le passage redevient en attente de paiement s'il n'a plus de paiement valide
     const valides = await this.prisma.paiement.count({
@@ -597,6 +626,9 @@ export class CaisseService {
     }
     const montantTotal = lignes.reduce((s, l) => s + Number(l.montant), 0);
 
+    // Produits de la pharmacie (carnets...) : stock vérifié avant le ticket
+    await verifierStockPrestations(this.prisma, lignes);
+
     // Numéro de ticket par type : CRE-0001… (crédit) ou SOC-0001… (cas social)
     const prefixe = dto.type === 'CAS_SOCIAL' ? 'SOC' : 'CRE';
     const nb = await this.prisma.creditTicket.count({
@@ -620,6 +652,14 @@ export class CaisseService {
       where: { id: { in: lignes.map((l) => l.id) } },
       data: { statut: dto.type, creditId: ticket.id },
     });
+
+    // Le carnet est remis au patient : sortie du stock pharmacie
+    await sortirStockPrestations(
+      this.prisma,
+      lignes,
+      utilisateurId,
+      `${numero} — ${passage.numeroOrdre}`,
+    );
 
     // Prise en charge : le passage est activé pour les services
     await this.prisma.passage.update({
@@ -676,16 +716,28 @@ export class CaisseService {
   }
 
   /** Annule un ticket : les lignes repassent EN_ATTENTE, le ticket devient ANNULEE. */
-  async annulerCredit(id: number) {
+  async annulerCredit(id: number, utilisateurId?: number) {
     const ticket = await this.prisma.creditTicket.findUnique({ where: { id } });
     if (!ticket) throw new NotFoundException('Ticket introuvable.');
     if (ticket.statut !== 'EN_COURS') {
       throw new BadRequestException('Seul un ticket en cours peut être annulé.');
     }
+    // Seules les lignes encore en crédit / cas social reviennent : celles déjà
+    // réglées gardent leur sortie de stock.
+    const lignesAnnulees = await this.prisma.passagePrestation.findMany({
+      where: { creditId: id, statut: { in: ['CREDIT', 'CAS_SOCIAL'] } },
+      select: { id: true },
+    });
     await this.prisma.passagePrestation.updateMany({
       where: { creditId: id, statut: { in: ['CREDIT', 'CAS_SOCIAL'] } },
       data: { statut: 'EN_ATTENTE', creditId: null },
     });
+    await rendreStockPrestations(
+      this.prisma,
+      lignesAnnulees.map((l) => l.id),
+      utilisateurId ?? null,
+      `Annulation ${ticket.numero}`,
+    );
 
     // Plus aucune consultation réglée ou prise en charge et non validée → retrait de la file
     const consultationCouverte = await this.prisma.passagePrestation.count({

@@ -7,6 +7,7 @@ export declare class CreatePrestationDto {
     type: string;
     montant: number;
     actif?: boolean;
+    medicamentId?: number | null;
 }
 export declare class UpdatePrestationDto {
     cliniqueId?: number;
@@ -16,4 +17,5 @@ export declare class UpdatePrestationDto {
     type?: string;
     montant?: number;
     actif?: boolean;
+    medicamentId?: number | null;
 }

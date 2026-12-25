@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -18,6 +19,7 @@ function formatPrestation<T extends { montant: Prisma.Decimal }>(p: T) {
 const includeBase = {
   service: { select: { id: true, code: true, nom: true } },
   clinique: { select: { id: true, code: true, nom: true } },
+  medicament: { select: { id: true, nom: true, forme: true, dosage: true, stock: true } },
 } satisfies Prisma.PrestationInclude;
 
 @Injectable()
@@ -69,7 +71,23 @@ export class PrestationsService {
     return formatPrestation(prestation);
   }
 
+  /** Le produit lié doit appartenir à la même clinique que la prestation. */
+  private async verifierProduit(medicamentId: number | null | undefined, cliniqueId: number) {
+    if (!medicamentId) return;
+    const m = await this.prisma.medicament.findUnique({
+      where: { id: medicamentId },
+      select: { cliniqueId: true },
+    });
+    if (!m) throw new BadRequestException('Produit de la pharmacie introuvable.');
+    if (m.cliniqueId !== cliniqueId) {
+      throw new BadRequestException(
+        'Le produit lié doit appartenir à la même clinique que la prestation.',
+      );
+    }
+  }
+
   async create(dto: CreatePrestationDto) {
+    await this.verifierProduit(dto.medicamentId, dto.cliniqueId);
     try {
       const prestation = await this.prisma.prestation.create({
         data: dto,
@@ -85,7 +103,11 @@ export class PrestationsService {
   }
 
   async update(id: number, dto: UpdatePrestationDto) {
-    await this.findOne(id);
+    const actuelle = await this.findOne(id);
+    await this.verifierProduit(
+      dto.medicamentId === undefined ? actuelle.medicamentId : dto.medicamentId,
+      dto.cliniqueId ?? actuelle.cliniqueId,
+    );
     try {
       const prestation = await this.prisma.prestation.update({
         where: { id },

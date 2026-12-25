@@ -19,6 +19,7 @@ const affectation_service_1 = require("../affectation/affectation.service");
 const assurances_service_1 = require("../assurances/assurances.service");
 const recherche_patient_1 = require("../common/recherche-patient");
 const ticket_consultation_1 = require("../common/ticket-consultation");
+const stock_prestations_1 = require("../common/stock-prestations");
 const formatMontant = (x) => Number(x);
 let CaisseService = CaisseService_1 = class CaisseService {
     constructor(prisma, impressionService, affectationService, assurancesService) {
@@ -248,6 +249,7 @@ let CaisseService = CaisseService_1 = class CaisseService {
         if (dto.tauxApplique != null && !dto.motifTaux) {
             throw new common_1.BadRequestException('Indiquez le motif de la modification exceptionnelle du taux.');
         }
+        await (0, stock_prestations_1.verifierStockPrestations)(this.prisma, lignes);
         const annee = new Date().getFullYear();
         const nb = await this.prisma.paiement.count({
             where: {
@@ -270,6 +272,7 @@ let CaisseService = CaisseService_1 = class CaisseService {
             where: { id: { in: lignes.map((l) => l.id) } },
             data: { statut: 'PAYEE', paiementId: paiement.id, creditId: null },
         });
+        await (0, stock_prestations_1.sortirStockPrestations)(this.prisma, lignes, utilisateurId, `${numeroRecu} — ${passage.numeroOrdre}`);
         const ticketsIds = [...new Set(lignes.map((l) => l.creditId).filter(Boolean))];
         for (const tid of ticketsIds) {
             const reste = await this.prisma.passagePrestation.count({
@@ -445,7 +448,7 @@ let CaisseService = CaisseService_1 = class CaisseService {
         }));
         return { data, total, page, perPage, totalPages: Math.ceil(total / perPage) };
     }
-    async annulerPaiement(paiementId, motif) {
+    async annulerPaiement(paiementId, motif, utilisateurId) {
         const paiement = await this.prisma.paiement.findUnique({
             where: { id: paiementId },
         });
@@ -462,10 +465,15 @@ let CaisseService = CaisseService_1 = class CaisseService {
                 dateAnnulation: new Date(),
             },
         });
+        const lignesAnnulees = await this.prisma.passagePrestation.findMany({
+            where: { paiementId },
+            select: { id: true },
+        });
         await this.prisma.passagePrestation.updateMany({
             where: { paiementId },
             data: { statut: 'EN_ATTENTE', paiementId: null },
         });
+        await (0, stock_prestations_1.rendreStockPrestations)(this.prisma, lignesAnnulees.map((l) => l.id), utilisateurId ?? null, `Annulation ${paiement.numeroRecu}`);
         const valides = await this.prisma.paiement.count({
             where: { passageId: paiement.passageId, statut: 'VALIDE' },
         });
@@ -494,6 +502,7 @@ let CaisseService = CaisseService_1 = class CaisseService {
             throw new common_1.BadRequestException('Certaines prestations ne sont pas en attente de paiement.');
         }
         const montantTotal = lignes.reduce((s, l) => s + Number(l.montant), 0);
+        await (0, stock_prestations_1.verifierStockPrestations)(this.prisma, lignes);
         const prefixe = dto.type === 'CAS_SOCIAL' ? 'SOC' : 'CRE';
         const nb = await this.prisma.creditTicket.count({
             where: { cliniqueId: passage.cliniqueId, numero: { contains: `${prefixe}-` } },
@@ -514,6 +523,7 @@ let CaisseService = CaisseService_1 = class CaisseService {
             where: { id: { in: lignes.map((l) => l.id) } },
             data: { statut: dto.type, creditId: ticket.id },
         });
+        await (0, stock_prestations_1.sortirStockPrestations)(this.prisma, lignes, utilisateurId, `${numero} — ${passage.numeroOrdre}`);
         await this.prisma.passage.update({
             where: { id: passage.id },
             data: { statut: 'ACTIF' },
@@ -561,17 +571,22 @@ let CaisseService = CaisseService_1 = class CaisseService {
         ]);
         return { data, total, page, perPage, totalPages: Math.ceil(total / perPage) };
     }
-    async annulerCredit(id) {
+    async annulerCredit(id, utilisateurId) {
         const ticket = await this.prisma.creditTicket.findUnique({ where: { id } });
         if (!ticket)
             throw new common_1.NotFoundException('Ticket introuvable.');
         if (ticket.statut !== 'EN_COURS') {
             throw new common_1.BadRequestException('Seul un ticket en cours peut être annulé.');
         }
+        const lignesAnnulees = await this.prisma.passagePrestation.findMany({
+            where: { creditId: id, statut: { in: ['CREDIT', 'CAS_SOCIAL'] } },
+            select: { id: true },
+        });
         await this.prisma.passagePrestation.updateMany({
             where: { creditId: id, statut: { in: ['CREDIT', 'CAS_SOCIAL'] } },
             data: { statut: 'EN_ATTENTE', creditId: null },
         });
+        await (0, stock_prestations_1.rendreStockPrestations)(this.prisma, lignesAnnulees.map((l) => l.id), utilisateurId ?? null, `Annulation ${ticket.numero}`);
         const consultationCouverte = await this.prisma.passagePrestation.count({
             where: {
                 passageId: ticket.passageId,

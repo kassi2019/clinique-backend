@@ -409,7 +409,7 @@ export declare class CaisseController {
         };
         impression: any;
     }>;
-    annuler(id: number, dto: AnnulerPaiementDto): Promise<{
+    annuler(id: number, dto: AnnulerPaiementDto, req: any): Promise<{
         createdAt: Date;
         id: number;
         cliniqueId: number;
@@ -487,7 +487,7 @@ export declare class CaisseController {
         perPage: number;
         totalPages: number;
     }>;
-    annulerCredit(id: number): Promise<{
+    annulerCredit(id: number, req: any): Promise<{
         createdAt: Date;
         id: number;
         cliniqueId: number;

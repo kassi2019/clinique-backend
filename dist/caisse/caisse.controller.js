@@ -52,8 +52,8 @@ let CaisseController = class CaisseController {
     encaisser(id, dto, req) {
         return this.caisseService.encaisser(id, dto, req.user.id);
     }
-    annuler(id, dto) {
-        return this.caisseService.annulerPaiement(id, dto.motif);
+    annuler(id, dto, req) {
+        return this.caisseService.annulerPaiement(id, dto.motif, req.user?.id);
     }
     creerCredit(id, dto, req) {
         return this.caisseService.creerCredit(id, dto, req.user.id);
@@ -61,8 +61,8 @@ let CaisseController = class CaisseController {
     credits(cliniqueId, page, perPage) {
         return this.caisseService.credits(cliniqueId, page ? Number(page) : 1, perPage ? Number(perPage) : 20);
     }
-    annulerCredit(id) {
-        return this.caisseService.annulerCredit(id);
+    annulerCredit(id, req) {
+        return this.caisseService.annulerCredit(id, req.user?.id);
     }
 };
 exports.CaisseController = CaisseController;
@@ -141,8 +141,9 @@ __decorate([
     (0, common_1.Post)('paiements/:id/annuler'),
     __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
     __param(1, (0, common_1.Body)()),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number, encaisser_dto_1.AnnulerPaiementDto]),
+    __metadata("design:paramtypes", [Number, encaisser_dto_1.AnnulerPaiementDto, Object]),
     __metadata("design:returntype", void 0)
 ], CaisseController.prototype, "annuler", null);
 __decorate([
@@ -168,8 +169,9 @@ __decorate([
     (0, onglet_decorator_1.Onglet)('CAISSE.CREDITS'),
     (0, common_1.Post)('credits/:id/annuler'),
     __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Number]),
+    __metadata("design:paramtypes", [Number, Object]),
     __metadata("design:returntype", void 0)
 ], CaisseController.prototype, "annulerCredit", null);
 exports.CaisseController = CaisseController = __decorate([

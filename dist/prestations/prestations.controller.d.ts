@@ -10,6 +10,13 @@ export declare class PrestationsController {
                 nom: string;
                 code: string;
             };
+            medicament: {
+                id: number;
+                nom: string;
+                forme: string;
+                dosage: string;
+                stock: number;
+            };
             service: {
                 id: number;
                 nom: string;
@@ -26,6 +33,7 @@ export declare class PrestationsController {
             code: string;
             type: string;
             actif: boolean;
+            medicamentId: number | null;
         } & {
             montant: number;
         })[];
@@ -40,6 +48,13 @@ export declare class PrestationsController {
             nom: string;
             code: string;
         };
+        medicament: {
+            id: number;
+            nom: string;
+            forme: string;
+            dosage: string;
+            stock: number;
+        };
         service: {
             id: number;
             nom: string;
@@ -56,6 +71,7 @@ export declare class PrestationsController {
         code: string;
         type: string;
         actif: boolean;
+        medicamentId: number | null;
     } & {
         montant: number;
     }>;
@@ -65,6 +81,13 @@ export declare class PrestationsController {
             nom: string;
             code: string;
         };
+        medicament: {
+            id: number;
+            nom: string;
+            forme: string;
+            dosage: string;
+            stock: number;
+        };
         service: {
             id: number;
             nom: string;
@@ -81,6 +104,7 @@ export declare class PrestationsController {
         code: string;
         type: string;
         actif: boolean;
+        medicamentId: number | null;
     } & {
         montant: number;
     }>;
@@ -90,6 +114,13 @@ export declare class PrestationsController {
             nom: string;
             code: string;
         };
+        medicament: {
+            id: number;
+            nom: string;
+            forme: string;
+            dosage: string;
+            stock: number;
+        };
         service: {
             id: number;
             nom: string;
@@ -106,6 +137,7 @@ export declare class PrestationsController {
         code: string;
         type: string;
         actif: boolean;
+        medicamentId: number | null;
     } & {
         montant: number;
     }>;
@@ -115,6 +147,13 @@ export declare class PrestationsController {
             nom: string;
             code: string;
         };
+        medicament: {
+            id: number;
+            nom: string;
+            forme: string;
+            dosage: string;
+            stock: number;
+        };
         service: {
             id: number;
             nom: string;
@@ -131,6 +170,7 @@ export declare class PrestationsController {
         code: string;
         type: string;
         actif: boolean;
+        medicamentId: number | null;
     } & {
         montant: number;
     }>;

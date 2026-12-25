@@ -420,7 +420,7 @@ export declare class CaisseService {
         perPage: number;
         totalPages: number;
     }>;
-    annulerPaiement(paiementId: number, motif: string): Promise<{
+    annulerPaiement(paiementId: number, motif: string, utilisateurId?: number): Promise<{
         createdAt: Date;
         id: number;
         cliniqueId: number;
@@ -498,7 +498,7 @@ export declare class CaisseService {
         perPage: number;
         totalPages: number;
     }>;
-    annulerCredit(id: number): Promise<{
+    annulerCredit(id: number, utilisateurId?: number): Promise<{
         createdAt: Date;
         id: number;
         cliniqueId: number;

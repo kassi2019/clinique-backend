@@ -11,11 +11,11 @@ export declare class MedicamentsController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }[]>;
     create(dto: any): Promise<{
         consommable: boolean;
@@ -26,11 +26,11 @@ export declare class MedicamentsController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }>;
     update(id: number, dto: any): Promise<{
         consommable: boolean;
@@ -41,11 +41,11 @@ export declare class MedicamentsController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }>;
     remove(id: number): Promise<{
         consommable: boolean;
@@ -56,11 +56,11 @@ export declare class MedicamentsController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }>;
     importer(dto: any): Promise<{
         ajoutes: number;

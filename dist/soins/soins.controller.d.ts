@@ -201,8 +201,8 @@ export declare class SoinsController {
                 createdAt: Date;
                 id: number;
                 medicamentId: number | null;
-                medicamentNom: string;
                 forme: string | null;
+                medicamentNom: string;
                 prescriptionId: number | null;
                 dose: string;
                 unite: string | null;
@@ -305,8 +305,8 @@ export declare class SoinsController {
             createdAt: Date;
             id: number;
             medicamentId: number | null;
-            medicamentNom: string;
             forme: string | null;
+            medicamentNom: string;
             prescriptionId: number | null;
             dose: string;
             unite: string | null;

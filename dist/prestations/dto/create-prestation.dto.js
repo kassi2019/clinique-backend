@@ -56,6 +56,11 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], CreatePrestationDto.prototype, "actif", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    __metadata("design:type", Number)
+], CreatePrestationDto.prototype, "medicamentId", void 0);
 class UpdatePrestationDto {
 }
 exports.UpdatePrestationDto = UpdatePrestationDto;
@@ -95,4 +100,9 @@ __decorate([
     (0, class_validator_1.IsBoolean)(),
     __metadata("design:type", Boolean)
 ], UpdatePrestationDto.prototype, "actif", void 0);
+__decorate([
+    (0, class_validator_1.IsOptional)(),
+    (0, class_validator_1.IsInt)(),
+    __metadata("design:type", Number)
+], UpdatePrestationDto.prototype, "medicamentId", void 0);
 //# sourceMappingURL=create-prestation.dto.js.map

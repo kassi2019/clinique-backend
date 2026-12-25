@@ -242,6 +242,7 @@ export declare class AssurancesService {
                     code: string;
                     type: string;
                     actif: boolean;
+                    medicamentId: number | null;
                 };
             } & {
                 createdAt: Date;

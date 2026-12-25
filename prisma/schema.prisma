@@ -363,6 +363,7 @@ model Medicament {
   mouvements    MouvementStock[]
   lignes        LigneDispensation[]
   lignesSoins   LigneSoin[]
+  prestations   Prestation[] // prestations de caisse liées à ce produit (carnets...)
 
   @@unique([cliniqueId, nom])
   @@map("medicaments")
@@ -389,22 +390,24 @@ model Lot {
 
 // ---------- Mouvements de stock (médicaments, §9.2) ----------
 model MouvementStock {
-  id            Int      @id @default(autoincrement())
-  medicamentId  Int
-  type          String // ENTREE / SORTIE / INVENTAIRE
-  quantite      Int // signée : + entrée, - sortie, ± ajustement d'inventaire
-  stockAvant    Int? // inventaire : stock théorique avant comptage
-  stockApres    Int? // inventaire : stock réel compté
-  lotId         Int?
-  reference     String? // n° de lot, ordonnance, fournisseur...
-  utilisateurId Int?
-  commentaire   String?
-  createdAt     DateTime @default(now())
+  id                  Int      @id @default(autoincrement())
+  medicamentId        Int
+  type                String // ENTREE / SORTIE / INVENTAIRE
+  quantite            Int // signée : + entrée, - sortie, ± ajustement d'inventaire
+  stockAvant          Int? // inventaire : stock théorique avant comptage
+  stockApres          Int? // inventaire : stock réel compté
+  lotId               Int?
+  reference           String? // n° de lot, ordonnance, fournisseur...
+  utilisateurId       Int?
+  commentaire         String?
+  passagePrestationId Int? // sortie / retour provoqué par une ligne de caisse (prestation liée à un produit)
+  createdAt           DateTime @default(now())
 
   medicament  Medicament   @relation(fields: [medicamentId], references: [id], onDelete: Cascade)
   lot         Lot?         @relation(fields: [lotId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   utilisateur Utilisateur? @relation(fields: [utilisateurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
+  @@index([passagePrestationId])
   @@map("mouvements_stock")
 }
 
@@ -1166,14 +1169,14 @@ model UtilisateurOnglet {
 
 // ---------- Rôles ----------
 model Role {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique // ADMINISTRATEUR, ACCUEIL, CAISSE, MEDECIN...
-  nom         String
-  description String?
+  id                 Int      @id @default(autoincrement())
+  code               String   @unique // ADMINISTRATEUR, ACCUEIL, CAISSE, MEDECIN...
+  nom                String
+  description        String?
   // Rôle autorisé à enregistrer et apposer sa signature / son cachet (bouton « Ma signature »)
   signatureAutorisee Boolean  @default(false)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   utilisateurs  Utilisateur[]
   habilitations RoleModule[]
@@ -1359,19 +1362,23 @@ model Affectation {
 
 // ---------- Prestations et tarifs ----------
 model Prestation {
-  id         Int      @id @default(autoincrement())
-  cliniqueId Int
-  serviceId  Int
-  code       String
-  libelle    String
-  type       String // CONSULTATION, EXAMEN_LABO, IMAGERIE, SOIN, MATERNITE, HOSPITALISATION, MEDICAMENT, AUTRE
-  montant    Decimal  @db.Decimal(18, 2)
-  actif      Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id           Int      @id @default(autoincrement())
+  cliniqueId   Int
+  serviceId    Int
+  code         String
+  libelle      String
+  type         String // CONSULTATION, EXAMEN_LABO, IMAGERIE, SOIN, MATERNITE, HOSPITALISATION, MEDICAMENT, AUTRE
+  montant      Decimal  @db.Decimal(18, 2)
+  actif        Boolean  @default(true)
+  // Article vendu à la caisse mais stocké à la pharmacie (ex. carnets) :
+  // 1 unité sort du stock à l'encaissement / crédit / cas social, et revient à l'annulation.
+  medicamentId Int?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  clinique Clinique @relation(fields: [cliniqueId], references: [id], onDelete: Cascade)
-  service  Service  @relation(fields: [serviceId], references: [id])
+  clinique   Clinique    @relation(fields: [cliniqueId], references: [id], onDelete: Cascade)
+  service    Service     @relation(fields: [serviceId], references: [id])
+  medicament Medicament? @relation(fields: [medicamentId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   lignes      PassagePrestation[]
   couvertures CouverturePrestation[]
@@ -2080,29 +2087,29 @@ model LibellePaie {
 // non modifiable) ; l'utilisateur suivant fait la reprise (comptage + écarts) avant de vendre.
 // La passation ne modifie jamais le stock : l'ajustement se fait dans l'onglet Inventaire.
 model GardePharmacie {
-  id                 Int       @id @default(autoincrement())
-  cliniqueId         Int
-  utilisateurId      Int // titulaire de la garde
-  statut             String    @default("REPRISE") @db.NVarChar(20) // REPRISE / EN_COURS / CLOTUREE
-  debut              DateTime  @default(now()) // ouverture (connexion)
-  priseLe            DateTime? // reprise validée : début des ventes
-  gardePrecedenteId  Int? // garde reçue en passation
+  id                Int       @id @default(autoincrement())
+  cliniqueId        Int
+  utilisateurId     Int // titulaire de la garde
+  statut            String    @default("REPRISE") @db.NVarChar(20) // REPRISE / EN_COURS / CLOTUREE
+  debut             DateTime  @default(now()) // ouverture (connexion)
+  priseLe           DateTime? // reprise validée : début des ventes
+  gardePrecedenteId Int? // garde reçue en passation
   // Clôture (photo du stock)
-  clotureLe          DateTime?
-  clotureMode        String?   @db.NVarChar(20) // MANUELLE / AUTOMATIQUE (« clôture non faite »)
-  clotureParId       Int? // AUTOMATIQUE : utilisateur entrant qui a déconnecté le titulaire
-  recap              String?   @db.NVarChar(Max) // JSON : récapitulatif de la garde figé à la clôture
+  clotureLe         DateTime?
+  clotureMode       String?   @db.NVarChar(20) // MANUELLE / AUTOMATIQUE (« clôture non faite »)
+  clotureParId      Int? // AUTOMATIQUE : utilisateur entrant qui a déconnecté le titulaire
+  recap             String?   @db.NVarChar(Max) // JSON : récapitulatif de la garde figé à la clôture
   // Passation (reprise par l'utilisateur suivant)
-  passationStatut    String?   @db.NVarChar(20) // A_FAIRE / VALIDEE
-  repriseParId       Int?
-  repriseLe          DateTime?
-  nbEcarts           Int       @default(0)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
+  passationStatut   String?   @db.NVarChar(20) // A_FAIRE / VALIDEE
+  repriseParId      Int?
+  repriseLe         DateTime?
+  nbEcarts          Int       @default(0)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  titulaire  Utilisateur          @relation("GardesTitulaire", fields: [utilisateurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  cloturePar Utilisateur?         @relation("GardesClotureePar", fields: [clotureParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  reprisePar Utilisateur?         @relation("GardesReprisePar", fields: [repriseParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  titulaire  Utilisateur           @relation("GardesTitulaire", fields: [utilisateurId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  cloturePar Utilisateur?          @relation("GardesClotureePar", fields: [clotureParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reprisePar Utilisateur?          @relation("GardesReprisePar", fields: [repriseParId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   lignes     LigneGardePharmacie[]
 
   @@index([cliniqueId, statut])

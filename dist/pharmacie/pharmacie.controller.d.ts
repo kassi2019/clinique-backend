@@ -50,12 +50,12 @@ export declare class PharmacieController {
                 posologie: string | null;
                 createdAt: Date;
                 id: number;
+                medicamentId: number | null;
+                forme: string | null;
                 consultationId: number;
                 ordonnanceId: number | null;
-                medicamentId: number | null;
                 medicamentNom: string;
                 prixUnitaire: import("@prisma/client/runtime/library").Decimal | null;
-                forme: string | null;
                 quantite: string | null;
                 duree: string | null;
             }[];
@@ -66,12 +66,12 @@ export declare class PharmacieController {
                     prixUnitaire: number;
                     id: number;
                     medicamentId: number | null;
+                    uniteVente: string | null;
                     medicamentNom: string;
                     dispensationId: number;
                     prescriptionId: number | null;
                     quantitePrescrite: string | null;
                     quantiteDelivree: number;
-                    uniteVente: string | null;
                 }[];
                 paiement: {
                     montantTotal: number;
@@ -223,12 +223,12 @@ export declare class PharmacieController {
                 montant: number;
                 id: number;
                 medicamentId: number | null;
+                uniteVente: string | null;
                 medicamentNom: string;
                 dispensationId: number;
                 prescriptionId: number | null;
                 quantitePrescrite: string | null;
                 quantiteDelivree: number;
-                uniteVente: string | null;
             }[];
             paiement: {
                 montantTotal: number;
@@ -299,13 +299,13 @@ export declare class PharmacieController {
             id: number;
             montant: import("@prisma/client/runtime/library").Decimal;
             medicamentId: number | null;
+            uniteVente: string | null;
             medicamentNom: string;
             prixUnitaire: import("@prisma/client/runtime/library").Decimal;
             dispensationId: number;
             prescriptionId: number | null;
             quantitePrescrite: string | null;
             quantiteDelivree: number;
-            uniteVente: string | null;
         }[];
     } & {
         createdAt: Date;
@@ -519,12 +519,12 @@ export declare class PharmacieController {
                 montant: number;
                 id: number;
                 medicamentId: number | null;
+                uniteVente: string | null;
                 medicamentNom: string;
                 dispensationId: number;
                 prescriptionId: number | null;
                 quantitePrescrite: string | null;
                 quantiteDelivree: number;
-                uniteVente: string | null;
             }[];
             paiement: {
                 montantTotal: number;
@@ -595,13 +595,13 @@ export declare class PharmacieController {
             id: number;
             montant: import("@prisma/client/runtime/library").Decimal;
             medicamentId: number | null;
+            uniteVente: string | null;
             medicamentNom: string;
             prixUnitaire: import("@prisma/client/runtime/library").Decimal;
             dispensationId: number;
             prescriptionId: number | null;
             quantitePrescrite: string | null;
             quantiteDelivree: number;
-            uniteVente: string | null;
         }[];
     } & {
         createdAt: Date;
@@ -784,10 +784,10 @@ export declare class PharmacieController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
+        uniteVente: string;
     }[]>;
     entrerStock(dto: any, req: any): Promise<{
         fournisseur: string | null;
@@ -796,9 +796,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         medicamentId: number;
         numeroLot: string;
-        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
+        datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     }>;
     inventaire(dto: any, req: any): Promise<{
@@ -810,11 +810,11 @@ export declare class PharmacieController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }>;
     ficheInventaire(cliniqueId: number, debut?: string, fin?: string): Promise<{
         lignes: {
@@ -860,9 +860,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         medicamentId: number;
         numeroLot: string;
-        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
+        datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     }[]>;
     lotsClinique(cliniqueId: number): Promise<({
@@ -878,9 +878,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         medicamentId: number;
         numeroLot: string;
-        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
+        datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     })[]>;
     inventaireLot(id: number, dto: {
@@ -897,11 +897,11 @@ export declare class PharmacieController {
         nom: string;
         actif: boolean;
         forme: string | null;
-        uniteVente: string;
         dosage: string | null;
         stock: number;
         seuilAlerte: number;
         prixVente: import("@prisma/client/runtime/library").Decimal | null;
+        uniteVente: string;
     }>;
     recapSorties(cliniqueId: number, debut?: string, fin?: string, medicamentIds?: string, categorie?: string, heureDebut?: string, heureFin?: string, utilisateurId?: string): Promise<{
         periode: {
@@ -964,12 +964,13 @@ export declare class PharmacieController {
         utilisateurId: number | null;
         type: string;
         medicamentId: number;
+        passagePrestationId: number | null;
         quantite: number;
         reference: string | null;
         commentaire: string | null;
-        lotId: number | null;
         stockAvant: number | null;
         stockApres: number | null;
+        lotId: number | null;
     }[]>;
     alertes(cliniqueId?: number): Promise<{
         stockBas: {
@@ -1002,10 +1003,10 @@ export declare class PharmacieController {
             nom: string;
             actif: boolean;
             forme: string | null;
-            uniteVente: string;
             dosage: string | null;
             stock: number;
             seuilAlerte: number;
+            uniteVente: string;
         }[];
         peremptions: {
             datePeremption: Date;
@@ -1040,9 +1041,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         medicamentId: number;
         numeroLot: string;
-        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
+        datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     }>;
     peremptionsProches(cliniqueId?: number, jours?: string): any[] | Promise<({
@@ -1058,9 +1059,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         medicamentId: number;
         numeroLot: string;
-        datePeremption: Date;
         quantiteInitiale: number;
         quantiteRestante: number;
+        datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     })[]>;
     retirerPerimesAuto(cliniqueId: number): Promise<{
@@ -1090,12 +1091,13 @@ export declare class PharmacieController {
         utilisateurId: number | null;
         type: string;
         medicamentId: number;
+        passagePrestationId: number | null;
         quantite: number;
         reference: string | null;
         commentaire: string | null;
-        lotId: number | null;
         stockAvant: number | null;
         stockApres: number | null;
+        lotId: number | null;
     })[]>;
     pointsFinanciers(cliniqueId?: number, debut?: string, fin?: string, heureDebut?: string, heureFin?: string): Promise<{
         periode: {
@@ -1159,9 +1161,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         nom: string;
         actif: boolean;
+        seuilAlerte: number;
         quantite: number;
         unite: string | null;
-        seuilAlerte: number;
     }[]>;
     creerConsommable(dto: any): Promise<{
         createdAt: Date;
@@ -1170,9 +1172,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         nom: string;
         actif: boolean;
+        seuilAlerte: number;
         quantite: number;
         unite: string | null;
-        seuilAlerte: number;
     }>;
     majConsommable(id: number, dto: any): Promise<{
         createdAt: Date;
@@ -1181,9 +1183,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         nom: string;
         actif: boolean;
+        seuilAlerte: number;
         quantite: number;
         unite: string | null;
-        seuilAlerte: number;
     }>;
     mouvementConsommable(id: number, dto: {
         type: string;
@@ -1196,9 +1198,9 @@ export declare class PharmacieController {
         updatedAt: Date;
         nom: string;
         actif: boolean;
+        seuilAlerte: number;
         quantite: number;
         unite: string | null;
-        seuilAlerte: number;
     }>;
     mouvementsConsommable(id: number): Promise<{
         createdAt: Date;

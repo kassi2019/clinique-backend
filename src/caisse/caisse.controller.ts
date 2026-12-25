@@ -118,8 +118,9 @@ export class CaisseController {
   annuler(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: AnnulerPaiementDto,
+    @Req() req,
   ) {
-    return this.caisseService.annulerPaiement(id, dto.motif);
+    return this.caisseService.annulerPaiement(id, dto.motif, req.user?.id);
   }
 
   // ─── Tickets de crédit / cas sociaux ───
@@ -152,7 +153,7 @@ export class CaisseController {
   /** Annule un ticket : les lignes repassent en attente de paiement. */
   @Onglet('CAISSE.CREDITS')
   @Post('credits/:id/annuler')
-  annulerCredit(@Param('id', ParseIntPipe) id: number) {
-    return this.caisseService.annulerCredit(id);
+  annulerCredit(@Param('id', ParseIntPipe) id: number, @Req() req) {
+    return this.caisseService.annulerCredit(id, req.user?.id);
   }
 }
