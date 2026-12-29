@@ -917,6 +917,9 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
         if (!dto.quantite || dto.quantite <= 0) {
             throw new common_1.BadRequestException('La quantité doit être supérieure à 0.');
         }
+        if (!dto.rattacher && !dto.fournisseur?.trim()) {
+            throw new common_1.BadRequestException('Le fournisseur est obligatoire.');
+        }
         if (dto.rattacher) {
             const somme = await this.prisma.lot.aggregate({
                 where: { medicamentId: dto.medicamentId, quantiteRestante: { gt: 0 } },
@@ -1060,6 +1063,100 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             ],
         });
     }
+    async stockParFournisseur(cliniqueId, debut, fin) {
+        const jour = (v) => (v && filtre_periode_1.DATE_RE.test(v) ? v : undefined);
+        const jourDebut = jour(debut);
+        const jourFin = jour(fin);
+        const d = jourDebut ? (0, filtre_periode_1.bornesPeriode)(jourDebut).gte : undefined;
+        const f = jourFin ? (0, filtre_periode_1.bornesPeriode)(jourFin).lte : undefined;
+        const medicaments = await this.prisma.medicament.findMany({
+            where: { cliniqueId },
+            include: { lots: { orderBy: [{ datePeremption: 'asc' }, { createdAt: 'asc' }] } },
+            orderBy: { nom: 'asc' },
+        });
+        const sommes = async (where) => {
+            const groupes = await this.prisma.mouvementStock.groupBy({
+                by: ['medicamentId', 'lotId'],
+                where: { ...where, medicament: { cliniqueId } },
+                _sum: { quantite: true },
+            });
+            const parCle = new Map(groupes.map((g) => [g.lotId ? `l${g.lotId}` : `m${g.medicamentId}`, g._sum.quantite ?? 0]));
+            return (cle) => parCle.get(cle) ?? 0;
+        };
+        const aucune = () => 0;
+        const ventes = await sommes({
+            type: 'SORTIE',
+            ...(d || f ? { createdAt: { ...(d ? { gte: d } : {}), ...(f ? { lte: f } : {}) } } : {}),
+        });
+        const depuisDebut = d ? await sommes({ createdAt: { gte: d } }) : aucune;
+        const apresFin = f ? await sommes({ createdAt: { gt: f } }) : aucune;
+        const entrees = await sommes({ type: 'ENTREE' });
+        return medicaments.flatMap((m) => {
+            const produit = `${m.nom} ${m.dosage ?? ''}`.trim();
+            const lignes = m.lots
+                .filter((l) => !f || l.createdAt <= f)
+                .map((l) => {
+                const cle = `l${l.id}`;
+                const prixAchat = l.prixAchat == null ? null : Number(l.prixAchat);
+                const quantite = l.quantiteRestante - apresFin(cle);
+                const vendue = 0 - ventes(cle);
+                const initiale = d && l.createdAt < d ? l.quantiteRestante - depuisDebut(cle) : l.quantiteInitiale;
+                return {
+                    lotId: l.id,
+                    medicamentId: m.id,
+                    produit,
+                    lot: l.numeroLot,
+                    peremption: l.datePeremption,
+                    initiale,
+                    vendue,
+                    ajustement: quantite - initiale + vendue,
+                    quantite,
+                    prixAchat,
+                    valeur: prixAchat == null ? null : prixAchat * quantite,
+                    fournisseur: l.fournisseur?.trim() || null,
+                };
+            });
+            const cle = `m${m.id}`;
+            const rattacheApres = m.lots
+                .filter((l) => f && l.createdAt > f && entrees(`l${l.id}`) === 0)
+                .reduce((s, l) => s + l.quantiteInitiale, 0);
+            const sansLot = m.stock - m.lots.reduce((s, l) => s + l.quantiteRestante, 0) - apresFin(cle) + rattacheApres;
+            const quantite = Math.max(0, sansLot);
+            const vendue = 0 - ventes(cle);
+            lignes.push({
+                lotId: null,
+                medicamentId: m.id,
+                produit,
+                lot: null,
+                peremption: null,
+                initiale: quantite + vendue,
+                vendue,
+                ajustement: 0,
+                quantite,
+                prixAchat: null,
+                valeur: null,
+                fournisseur: null,
+            });
+            return lignes.filter((l) => l.initiale || l.vendue || l.ajustement || l.quantite);
+        });
+    }
+    async definirFournisseurLots(cliniqueId, lotIds, fournisseur) {
+        const nom = typeof fournisseur === 'string' ? fournisseur.trim() : '';
+        if (!nom)
+            throw new common_1.BadRequestException('Le fournisseur est obligatoire.');
+        const ids = [...new Set((Array.isArray(lotIds) ? lotIds : []).map(Number))].filter((id) => Number.isInteger(id) && id > 0);
+        if (ids.length === 0)
+            throw new common_1.BadRequestException('Aucun lot sélectionné.');
+        if (ids.length > 1000)
+            throw new common_1.BadRequestException('Au plus 1000 lots à la fois.');
+        const { count } = await this.prisma.lot.updateMany({
+            where: { id: { in: ids }, medicament: { cliniqueId } },
+            data: { fournisseur: nom },
+        });
+        if (count === 0)
+            throw new common_1.NotFoundException('Lot introuvable.');
+        return { modifies: count, fournisseur: nom };
+    }
     correctionLot(lot, correction) {
         const data = {};
         const notes = [];
@@ -1177,7 +1274,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
             },
             include: {
                 medicament: { select: { nom: true, dosage: true, forme: true, prixVente: true } },
-                lot: { select: { numeroLot: true, datePeremption: true, prixAchat: true } },
+                lot: { select: { numeroLot: true, datePeremption: true, prixAchat: true, fournisseur: true } },
                 utilisateur: {
                     select: { matricule: true, personnel: { select: { nom: true, prenom: true } } },
                 },
@@ -1193,6 +1290,7 @@ let PharmacieService = PharmacieService_1 = class PharmacieService {
                 forme: m.medicament.forme,
                 lot: m.lot?.numeroLot ?? '—',
                 peremption: m.lot?.datePeremption ?? null,
+                fournisseur: m.lot?.fournisseur?.trim() || null,
                 stockAvant: m.stockAvant,
                 stockApres: m.stockApres,
                 ecart: m.quantite,

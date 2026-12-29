@@ -1138,6 +1138,10 @@ export class PharmacieService {
     if (!dto.quantite || dto.quantite <= 0) {
       throw new BadRequestException('La quantité doit être supérieure à 0.');
     }
+    // Facultatif pour un rattachement : stock ancien, dont le fournisseur peut être inconnu
+    if (!dto.rattacher && !dto.fournisseur?.trim()) {
+      throw new BadRequestException('Le fournisseur est obligatoire.');
+    }
 
     if (dto.rattacher) {
       const somme = await this.prisma.lot.aggregate({
@@ -1308,6 +1312,124 @@ export class PharmacieService {
   }
 
   /**
+   * Stock ligne par ligne avec son fournisseur (onglet « Par fournisseur »).
+   * Le fournisseur est porté par le lot : un même produit peut venir de plusieurs fournisseurs.
+   * Les unités hors lot (stock total > somme des lots) ont leur propre ligne, pour que le
+   * total reste égal au stock de la pharmacie.
+   *
+   * Sur chaque ligne : initiale − vendue + ajustement = quantite
+   *  - initiale   : quantité reçue ; si le lot était déjà là au début de la période, son stock ce jour-là
+   *  - vendue     : sorties de la période, annulations déduites
+   *  - ajustement : corrections d'inventaire et retraits (périmé, casse, retour…)
+   *  - quantite   : stock actuel, ou stock à la date de fin si elle est passée
+   */
+  async stockParFournisseur(cliniqueId: number, debut?: string, fin?: string) {
+    const jour = (v?: string) => (v && DATE_RE.test(v) ? v : undefined);
+    const jourDebut = jour(debut);
+    const jourFin = jour(fin);
+    const d = jourDebut ? bornesPeriode(jourDebut).gte : undefined;
+    const f = jourFin ? bornesPeriode(jourFin).lte : undefined;
+
+    const medicaments = await this.prisma.medicament.findMany({
+      where: { cliniqueId },
+      include: { lots: { orderBy: [{ datePeremption: 'asc' }, { createdAt: 'asc' }] } },
+      orderBy: { nom: 'asc' },
+    });
+
+    // Somme des mouvements par lot (clé « m<id> » pour les mouvements sans lot)
+    const sommes = async (where: any) => {
+      const groupes = await this.prisma.mouvementStock.groupBy({
+        by: ['medicamentId', 'lotId'],
+        where: { ...where, medicament: { cliniqueId } },
+        _sum: { quantite: true },
+      });
+      const parCle = new Map(
+        groupes.map((g) => [g.lotId ? `l${g.lotId}` : `m${g.medicamentId}`, g._sum.quantite ?? 0]),
+      );
+      return (cle: string) => parCle.get(cle) ?? 0;
+    };
+    const aucune = () => 0;
+    const ventes = await sommes({
+      type: 'SORTIE',
+      ...(d || f ? { createdAt: { ...(d ? { gte: d } : {}), ...(f ? { lte: f } : {}) } } : {}),
+    });
+    const depuisDebut = d ? await sommes({ createdAt: { gte: d } }) : aucune;
+    const apresFin = f ? await sommes({ createdAt: { gt: f } }) : aucune;
+    // Lots sans entrée de stock = unités « sans lot » rattachées après coup
+    const entrees = await sommes({ type: 'ENTREE' });
+
+    return medicaments.flatMap((m) => {
+      const produit = `${m.nom} ${m.dosage ?? ''}`.trim();
+      const lignes = m.lots
+        .filter((l) => !f || l.createdAt <= f) // pas encore reçu à la date de fin
+        .map((l) => {
+          const cle = `l${l.id}`;
+          const prixAchat = l.prixAchat == null ? null : Number(l.prixAchat);
+          const quantite = l.quantiteRestante - apresFin(cle);
+          const vendue = 0 - ventes(cle);
+          const initiale = d && l.createdAt < d ? l.quantiteRestante - depuisDebut(cle) : l.quantiteInitiale;
+          return {
+            lotId: l.id as number | null,
+            medicamentId: m.id,
+            produit,
+            lot: l.numeroLot as string | null,
+            peremption: l.datePeremption as Date | null,
+            initiale,
+            vendue,
+            ajustement: quantite - initiale + vendue,
+            quantite,
+            prixAchat,
+            valeur: prixAchat == null ? null : prixAchat * quantite,
+            fournisseur: l.fournisseur?.trim() || null,
+          };
+        });
+
+      const cle = `m${m.id}`;
+      const rattacheApres = m.lots
+        .filter((l) => f && l.createdAt > f && entrees(`l${l.id}`) === 0)
+        .reduce((s, l) => s + l.quantiteInitiale, 0);
+      const sansLot =
+        m.stock - m.lots.reduce((s, l) => s + l.quantiteRestante, 0) - apresFin(cle) + rattacheApres;
+      const quantite = Math.max(0, sansLot);
+      const vendue = 0 - ventes(cle);
+      lignes.push({
+        lotId: null,
+        medicamentId: m.id,
+        produit,
+        lot: null,
+        peremption: null,
+        // Hors lot, aucune réception n'est tracée : la quantité de départ est reconstituée
+        initiale: quantite + vendue,
+        vendue,
+        ajustement: 0,
+        quantite,
+        prixAchat: null,
+        valeur: null,
+        fournisseur: null,
+      });
+      // Lignes sans rien à montrer sur la période
+      return lignes.filter((l) => l.initiale || l.vendue || l.ajustement || l.quantite);
+    });
+  }
+
+  /** Renseigne ou corrige le fournisseur d'un ou plusieurs lots (le stock ne change pas). */
+  async definirFournisseurLots(cliniqueId: number, lotIds: number[], fournisseur: string) {
+    const nom = typeof fournisseur === 'string' ? fournisseur.trim() : '';
+    if (!nom) throw new BadRequestException('Le fournisseur est obligatoire.');
+    const ids = [...new Set((Array.isArray(lotIds) ? lotIds : []).map(Number))].filter(
+      (id) => Number.isInteger(id) && id > 0,
+    );
+    if (ids.length === 0) throw new BadRequestException('Aucun lot sélectionné.');
+    if (ids.length > 1000) throw new BadRequestException('Au plus 1000 lots à la fois.');
+    const { count } = await this.prisma.lot.updateMany({
+      where: { id: { in: ids }, medicament: { cliniqueId } },
+      data: { fournisseur: nom },
+    });
+    if (count === 0) throw new NotFoundException('Lot introuvable.');
+    return { modifies: count, fournisseur: nom };
+  }
+
+  /**
    * Corrections constatées pendant l'inventaire : numéro de lot et date de péremption
    * lus sur la boîte. Renvoie les données à enregistrer et le texte tracé dans le mouvement.
    */
@@ -1450,7 +1572,7 @@ export class PharmacieService {
       },
       include: {
         medicament: { select: { nom: true, dosage: true, forme: true, prixVente: true } },
-        lot: { select: { numeroLot: true, datePeremption: true, prixAchat: true } },
+        lot: { select: { numeroLot: true, datePeremption: true, prixAchat: true, fournisseur: true } },
         utilisateur: {
           select: { matricule: true, personnel: { select: { nom: true, prenom: true } } },
         },
@@ -1466,6 +1588,7 @@ export class PharmacieService {
         forme: m.medicament.forme,
         lot: m.lot?.numeroLot ?? '—',
         peremption: m.lot?.datePeremption ?? null,
+        fournisseur: m.lot?.fournisseur?.trim() || null,
         stockAvant: m.stockAvant,
         stockApres: m.stockApres,
         ecart: m.quantite,

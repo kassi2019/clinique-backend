@@ -219,6 +219,24 @@ export class PharmacieController {
     return this.pharmacieService.ficheInventaire(cliniqueId, debut, fin);
   }
 
+  /** Stock avec le fournisseur de chaque lot (onglet « Par fournisseur ») ; période facultative. */
+  @Onglet('PHARMACIE.STOCKS')
+  @Get('stock-fournisseurs')
+  stockParFournisseur(
+    @Query('cliniqueId', ParseIntPipe) cliniqueId: number,
+    @Query('debut') debut?: string,
+    @Query('fin') fin?: string,
+  ) {
+    return this.pharmacieService.stockParFournisseur(cliniqueId, debut, fin);
+  }
+
+  /** Renseigne ou corrige le fournisseur d'un ou plusieurs lots. */
+  @Onglet('PHARMACIE.STOCKS')
+  @Post('lots/fournisseur')
+  definirFournisseurLots(@Body() dto: { cliniqueId: number; lotIds: number[]; fournisseur: string }) {
+    return this.pharmacieService.definirFournisseurLots(Number(dto.cliniqueId), dto.lotIds, dto.fournisseur);
+  }
+
   /** Inventaire groupé : valide plusieurs lots en une seule fois. */
   @Onglet('PHARMACIE.STOCKS')
   @Post('lots/inventaire-multiple')

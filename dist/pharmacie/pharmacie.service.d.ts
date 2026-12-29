@@ -722,6 +722,24 @@ export declare class PharmacieService {
         datePeremption: Date;
         prixAchat: import("@prisma/client/runtime/library").Decimal | null;
     })[]>;
+    stockParFournisseur(cliniqueId: number, debut?: string, fin?: string): Promise<{
+        lotId: number | null;
+        medicamentId: number;
+        produit: string;
+        lot: string | null;
+        peremption: Date | null;
+        initiale: number;
+        vendue: number;
+        ajustement: number;
+        quantite: number;
+        prixAchat: number;
+        valeur: number;
+        fournisseur: string;
+    }[]>;
+    definirFournisseurLots(cliniqueId: number, lotIds: number[], fournisseur: string): Promise<{
+        modifies: number;
+        fournisseur: string;
+    }>;
     private correctionLot;
     inventaireLot(lotId: number, quantiteReelle: number, commentaire: string | undefined, utilisateurId: number, correction?: {
         numeroLot?: string;
@@ -758,6 +776,7 @@ export declare class PharmacieService {
             forme: string;
             lot: string;
             peremption: Date;
+            fournisseur: string;
             stockAvant: number;
             stockApres: number;
             ecart: number;

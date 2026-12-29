@@ -100,6 +100,12 @@ let PharmacieController = class PharmacieController {
     ficheInventaire(cliniqueId, debut, fin) {
         return this.pharmacieService.ficheInventaire(cliniqueId, debut, fin);
     }
+    stockParFournisseur(cliniqueId, debut, fin) {
+        return this.pharmacieService.stockParFournisseur(cliniqueId, debut, fin);
+    }
+    definirFournisseurLots(dto) {
+        return this.pharmacieService.definirFournisseurLots(Number(dto.cliniqueId), dto.lotIds, dto.fournisseur);
+    }
     inventaireMultiple(dto, req) {
         return this.pharmacieService.inventaireMultiple(dto.lignes ?? [], req.user.id);
     }
@@ -377,6 +383,24 @@ __decorate([
     __metadata("design:paramtypes", [Number, String, String]),
     __metadata("design:returntype", void 0)
 ], PharmacieController.prototype, "ficheInventaire", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)('PHARMACIE.STOCKS'),
+    (0, common_1.Get)('stock-fournisseurs'),
+    __param(0, (0, common_1.Query)('cliniqueId', common_1.ParseIntPipe)),
+    __param(1, (0, common_1.Query)('debut')),
+    __param(2, (0, common_1.Query)('fin')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Number, String, String]),
+    __metadata("design:returntype", void 0)
+], PharmacieController.prototype, "stockParFournisseur", null);
+__decorate([
+    (0, onglet_decorator_1.Onglet)('PHARMACIE.STOCKS'),
+    (0, common_1.Post)('lots/fournisseur'),
+    __param(0, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", void 0)
+], PharmacieController.prototype, "definirFournisseurLots", null);
 __decorate([
     (0, onglet_decorator_1.Onglet)('PHARMACIE.STOCKS'),
     (0, common_1.Post)('lots/inventaire-multiple'),

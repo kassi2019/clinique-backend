@@ -824,6 +824,7 @@ export declare class PharmacieController {
             forme: string;
             lot: string;
             peremption: Date;
+            fournisseur: string;
             stockAvant: number;
             stockApres: number;
             ecart: number;
@@ -841,6 +842,28 @@ export declare class PharmacieController {
             valeurEcarts: number;
             agents: string[];
         };
+    }>;
+    stockParFournisseur(cliniqueId: number, debut?: string, fin?: string): Promise<{
+        lotId: number | null;
+        medicamentId: number;
+        produit: string;
+        lot: string | null;
+        peremption: Date | null;
+        initiale: number;
+        vendue: number;
+        ajustement: number;
+        quantite: number;
+        prixAchat: number;
+        valeur: number;
+        fournisseur: string;
+    }[]>;
+    definirFournisseurLots(dto: {
+        cliniqueId: number;
+        lotIds: number[];
+        fournisseur: string;
+    }): Promise<{
+        modifies: number;
+        fournisseur: string;
     }>;
     inventaireMultiple(dto: {
         lignes: {
